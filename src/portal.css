@@ -637,6 +637,7 @@
   .staff-job-card,.staff-metrics-grid article { padding:12px }
   .staff-booking-times span,.staff-booking-meta span { flex-wrap:wrap }
   .staff-metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .account-shell .account-form input,
   :is(.account-shell,.account-dashboard) :is(input,textarea,select) { font-size:16px }
 }
 @media (max-height:750px) {
@@ -684,7 +685,23 @@
 .account-pending { min-height:min(540px,65svh) }
 .account-pending .route-progress { position:absolute }
 .account-form label { transition:color .2s }
-.account-form label:focus-within { color:white }
+.account-form label:focus-within,.password-field:focus-within label { color:white }
+.password-field { display:grid; gap:9px; min-width:0 }
+.password-control { position:relative; min-width:0 }
+.password-control input { padding-inline-end:52px; font-weight:800 }
+.password-control input::-ms-reveal { display:none }
+.password-toggle {
+  position:absolute; inset-inline-end:3px; inset-block:0; margin-block:auto;
+  display:grid; place-items:center; width:44px; height:44px;
+  color:var(--muted); background:transparent;
+}
+.password-toggle:is(:hover,:focus-visible),.password-control input[type=text] + .password-toggle {
+  color:var(--pearl);
+}
+.password-toggle:focus-visible { outline-offset:-3px }
+.password-toggle:is(:hover,:focus-visible) { background-color:color-mix(in srgb,var(--rosso) 12%,transparent) }
+.password-toggle svg { animation:eye-in .2s var(--ease) }
+@keyframes eye-in { from { opacity:.5; transform:scaleY(.5) } }
 .account-form input,.account-form .account-submit { transition:transform .22s var(--ease),border-color .2s,background-color .2s }
 .account-form .account-submit:enabled:active { transform:scale(.975) }
 .account-card-heading { animation:portalSoftIn .32s var(--ease) both }

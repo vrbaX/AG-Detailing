@@ -1,7 +1,7 @@
 import '../portal.css'
 import { Brand } from './Navbar'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { UserRound } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Eye, EyeOff, UserRound } from 'lucide-react'
 import { getSupabase, supabaseConfigured } from '../lib/supabase'
 import { accountCallback, clearAuthLink, readAuthLink } from '../lib/authLinks'
 import StaffDashboard from './StaffDashboard'
@@ -70,6 +70,31 @@ async function fetchAllRows(buildQuery, pageSize = 500) {
     if (!data || data.length < pageSize) break
   }
   return { data: rows, error: null }
+}
+
+function PasswordField({ label, name = 'password', autoComplete = 'new-password' }) {
+  const id = useId()
+  const [visible, setVisible] = useState(false)
+  const action = `${visible ? 'Skrýt' : 'Zobrazit'} ${label.toLowerCase()}`
+  const Icon = visible ? EyeOff : Eye
+
+  return (
+    <div className="password-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="password-control">
+        <input id={id} type={visible ? 'text' : 'password'} name={name}
+          autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          placeholder={name === 'password' ? 'Minimálně 8 znaků' : undefined}
+          minLength={8} required />
+        <button type="button" className="password-toggle" aria-controls={id}
+          aria-label={action} title={action}
+          onMouseDown={event => event.preventDefault()}
+          onClick={() => setVisible(value => !value)}>
+          <Icon size={20} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  )
 }
 
 export default function AccountPage() {
@@ -450,8 +475,9 @@ export default function AccountPage() {
           <form className="account-form" onSubmit={handleAuth} key={mode === 'update' ? 'update' : 'auth'}>
             {mode === 'register' && <label>Jméno a příjmení<input name="full_name" autoComplete="name" placeholder="Vaše jméno" required /></label>}
             {mode !== 'update' && <label>E-mail<input type="email" name="email" autoComplete="email" placeholder="vas@email.cz" required /></label>}
-            {mode !== 'reset' && <label>{mode === 'update' ? 'Nové heslo' : 'Heslo'}<input type="password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="Minimálně 8 znaků" minLength={8} required /></label>}
-            {mode === 'update' && <label>Potvrzení hesla<input type="password" name="confirmPassword" autoComplete="new-password" minLength={8} required /></label>}
+            {mode !== 'reset' && <PasswordField key={mode} label={mode === 'update' ? 'Nové heslo' : 'Heslo'}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />}
+            {mode === 'update' && <PasswordField name="confirmPassword" label="Potvrzení hesla" />}
             {mode === 'login' && <button className="account-text-button" type="button" onClick={() => switchMode('reset')}>Zapomenuté heslo?</button>}
             {error && <p role="alert" className="account-alert account-error">{error}</p>}
             {message && <p role="status" className="account-alert account-success">{message}</p>}
