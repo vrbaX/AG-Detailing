@@ -18,7 +18,7 @@ export function Brand({ href = '#top' }) {
   )
 }
 
-export default function Navbar() {
+export default function Navbar({ reservationUrl }) {
   const [active, setActive] = useState('top')
   const [open, setOpen] = useState(false)
   const toggle = useRef(null)
@@ -57,7 +57,7 @@ export default function Navbar() {
         </div>
         <div className="nav-actions">
           <a href="/ucet" className="account-link" aria-label="Zákaznický účet"><UserRound size={20} /></a>
-          <a href="/ucet?rezervace=1" className="button-primary">Rezervovat</a>
+          <a href={reservationUrl} className="button-primary">Rezervovat</a>
         </div>
       </nav>
     </header>

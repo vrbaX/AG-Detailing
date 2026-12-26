@@ -56,9 +56,11 @@ function JobCard({
           <span className={`staff-status status-${booking.status}`}>{labels[booking.status] || booking.status}</span>
           <span className="staff-booking-id">#{booking.id.slice(0, 8).toUpperCase()}</span>
         </div>
-        <h3>{vehicle ? `${vehicle.make} ${vehicle.model}` : 'Vozidlo'}</h3>
+        <h3>{vehicle ? `${vehicle.make} ${vehicle.model}` : booking.guest_vehicle || 'Vozidlo'}</h3>
         <div className="staff-booking-meta">
-          <span>{customer?.full_name || 'Zákazník'}</span>
+          <span>{customer?.full_name || booking.guest_name || 'Zákazník'}</span>
+          {booking.guest_phone && <a className="contact-link" href={`tel:${booking.guest_phone}`}>{booking.guest_phone}</a>}
+          {booking.guest_email && <a className="contact-link" href={`mailto:${encodeURIComponent(booking.guest_email).replace('%40', '@')}`}>{booking.guest_email}</a>}
           {customer?.phone && <span>{customer.phone}</span>}
           <span>{service?.name || 'Služba'}</span>
         </div>
@@ -275,6 +277,10 @@ export default function StaffDashboard({
           vehicle?.make,
           vehicle?.model,
           vehicle?.registration,
+          booking.guest_vehicle,
+          booking.guest_name,
+          booking.guest_phone,
+          booking.guest_email,
           customer?.full_name,
           customer?.email,
           customer?.phone,

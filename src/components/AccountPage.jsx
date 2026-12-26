@@ -482,7 +482,7 @@ export default function AccountPage() {
             <span className="eyebrow">Zákaznický účet</span>
             <h1>Přihlášení není dostupné<span>.</span></h1>
             <p>Chybí připojení k databázi. Přihlášení bude dostupné po nastavení projektu.</p>
-            <a className="button-primary" href="/">Zpět na úvod</a>
+            <a className="button-primary" href={bookingIntent ? '/rezervace?zpusob=web' : '/'}>{bookingIntent ? 'Rezervovat bez účtu' : 'Zpět na úvod'}</a>
           </section>
         ) : loading ? (
           <div className="account-card account-pending" role="status" aria-label="Načítání účtu">
@@ -492,7 +492,8 @@ export default function AccountPage() {
           <div className="account-card-heading" key={mode}>
             <span className="eyebrow">{bookingIntent && ['login', 'register'].includes(mode) ? 'Rezervace termínu' : authForms[mode].label}</span>
             <h1 ref={authHeading} tabIndex={-1}>{authForms[mode].title}<span>.</span></h1>
-            {bookingIntent && mode === 'login' && <p>Pro výběr termínu se přihlaste nebo si vytvořte účet.</p>}
+            {bookingIntent && mode === 'login' && <p>Pro rezervaci účet nepotřebujete. Po přihlášení můžete využít uložená vozidla.</p>}
+            {bookingIntent && mode === 'login' && <a className="button-primary" href="/rezervace?zpusob=web">Rezervovat bez účtu</a>}
             {mode === 'update' && <p>Nastavte si nové heslo pro {authSession.user.email}.</p>}
             {mode === 'reset' && <p>Pošleme vám odkaz pro nastavení nového hesla.</p>}
           </div>

@@ -3,90 +3,48 @@ import Navbar, { Brand } from './components/Navbar'
 import Hero from './components/Hero'
 import { loadAccount, useNavigation } from './lib/navigation'
 import { contact } from './contact'
+import { PhoneLink, ContactDetails } from './components/ContactDetails'
+import ReservationPage from './components/ReservationPage'
+import { calculate, readQuote, quoteParams, services, vehicleFactors, conditionFactors } from './lib/calculator'
 
 const AccountPage = lazy(loadAccount)
-
-const services = [
-  {
-    id: 'interior', name: 'Hloubkové čištění interiéru', base: 2500,
-    title: 'Čištění interiéru',
-    description: 'Vyčistíme čalounění, koberce i plasty podle typu materiálu.',
-  },
-  {
-    id: 'exterior', name: 'Mytí a dekontaminace laku', base: 1500,
-    title: 'Péče o exteriér',
-    description: 'Ručně umyjeme karoserii a kola a odstraníme usazeniny z laku.',
-  },
-  {
-    id: 'correction', name: 'Jednokrokové leštění laku', base: 5000,
-    title: 'Korekce laku',
-    description: 'Strojním leštěním zmírníme jemné škrábance a obnovíme lesk.',
-  },
-  {
-    id: 'protection', name: 'Keramická ochrana laku', base: 7000,
-    title: 'Ochrana laku',
-    description: 'Vosk nebo keramický povlak chrání lak a usnadňuje mytí.',
-  },
-]
-
-function PhoneLink() {
-  return <a className="contact-link" href={`tel:${contact.phone.replace(/\s/g, '')}`}>{contact.phone}</a>
-}
 
 const faqs = [
   ['Jak dlouho trvá detailing?', 'Záleží na zvolené službě, velikosti a stavu vozu. Péči o exteriér často zvládneme na počkání, zhruba za dvě hodiny. Dejte nám předem vědět, kdy vůz potřebujete zpět. Pokud to půjde, rádi se vám přizpůsobíme.'],
   ['Je nutné objednat se předem?', <>
-    Ano. Ve svém účtu na webu si jednoduše vyberete službu a navrhnete termín. Rezervace platí po našem potvrzení.
+    Ano. Na webu vyberete službu, zadáte jméno a telefon a navrhnete termín. Účet nepotřebujete. Termín platí po našem potvrzení.
     Pokud spěcháte, zavolejte nám na <PhoneLink />{contact.isExample && ' (testovací číslo)'}. Uděláme maximum, abychom pro vás našli co nejbližší termín.
   </>],
   ['Lze odstranit všechny škrábance?', 'Ne všechny. Jemné škrábance v čiré vrstvě laku často odstraníme leštěním. Hlubší poškození může vyžadovat opravu laku. Při prohlídce vám ukážeme, které škrábance dokážeme bezpečně rozleštit, a rádi to pro vás uděláme.'],
   ['Kdy se dozvím konečnou cenu?', 'Konečnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu. V kalkulačce si předem ověříte orientační cenu a při rezervaci si vyberete službu, která odpovídá vašim potřebám i rozpočtu. Zaplatíte jen za práci, na které se předem domluvíme.'],
 ]
 
-
-const vehicleFactors = [
-  { id: 'compact', label: 'Malý vůz', factor: 1 },
-  { id: 'sedan', label: 'Sedan / kombi', factor: 1.15 },
-  { id: 'suv', label: 'SUV / crossover', factor: 1.3 },
-  { id: 'van', label: 'Dodávka / velký vůz', factor: 1.5 },
-]
-const conditionFactors = [
-  { id: 'normal', label: 'Běžný stav', factor: 1 },
-  { id: 'dirty', label: 'Silnější znečištění', factor: 1.2 },
-  { id: 'heavy', label: 'Velmi zanedbaný stav', factor: 1.4 },
-]
-
-function PriceCalculator({ serviceId, setServiceId }) {
-  const [vehicleId, setVehicleId] = useState('sedan')
-  const [conditionId, setConditionId] = useState('normal')
-  const service = services.find(item => item.id === serviceId) || services[0]
-  const vehicle = vehicleFactors.find(item => item.id === vehicleId) || vehicleFactors[1]
-  const condition = conditionFactors.find(item => item.id === conditionId) || conditionFactors[0]
-  const estimate = Math.round(service.base * vehicle.factor * condition.factor / 100) * 100
+function PriceCalculator({ quote, onChange, reservationUrl }) {
+  const { service, vehicle, condition, estimate } = quote
 
   return (
     <section id="kalkulacka" className="price-calculator reveal" aria-labelledby="price-calculator-title">
       <h3 id="price-calculator-title">Kalkulace ceny<span>.</span></h3>
       <div className="price-calculator-controls">
         <label>Služba
-          <select value={serviceId} onChange={event => setServiceId(event.target.value)}>
+          <select value={service.id} onChange={event => onChange({ serviceId: event.target.value })}>
             {services.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
         <label>Velikost vozidla
-          <select value={vehicleId} onChange={event => setVehicleId(event.target.value)}>
+          <select value={vehicle.id} onChange={event => onChange({ vehicleId: event.target.value })}>
             {vehicleFactors.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
         <label>Stav vozidla
-          <select value={conditionId} onChange={event => setConditionId(event.target.value)}>
+          <select value={condition.id} onChange={event => onChange({ conditionId: event.target.value })}>
             {conditionFactors.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
       </div>
       <div className="price-calculator-result" aria-live="polite">
         <div><span>ODHAD CENY</span><strong key={estimate}>{estimate.toLocaleString('cs-CZ')} Kč</strong></div>
-        <a href="#kontakt" className="button-primary">Jak rezervovat</a>
+        <a href={reservationUrl} className="button-primary">Rezervovat</a>
       </div>
       <p className="price-calculator-footnote">Odhad vychází z ukázkových cen pro osobní vozy.</p>
     </section>
@@ -103,7 +61,17 @@ function SectionHeading({ eyebrow, title }) {
 }
 
 function LandingPage() {
-  const [serviceId, setServiceId] = useState('interior')
+  const [quote, setQuote] = useState(() => readQuote(new URLSearchParams(history.state?.calculator || location.search)))
+  const params = quoteParams(quote).toString()
+  const reservationUrl = `/rezervace?${params}`
+  function changeQuote({ serviceId = quote.service.id, vehicleId = quote.vehicle.id, conditionId = quote.condition.id }) {
+    setQuote(calculate(serviceId, vehicleId, conditionId))
+  }
+
+  useEffect(() => {
+    history.replaceState({ ...history.state, calculator: params }, '')
+  }, [params])
+
   const [openFaq, setOpenFaq] = useState(0)
 
   useEffect(() => {
@@ -127,8 +95,8 @@ function LandingPage() {
 
   return (
     <main>
-      <Navbar />
-      <Hero />
+      <Navbar reservationUrl={reservationUrl} />
+      <Hero reservationUrl={reservationUrl} />
 
       <section id="sluzby" className="wrap block-section">
         <div className="section-top">
@@ -137,7 +105,7 @@ function LandingPage() {
         </div>
         <div className="services-grid">
           {services.map(({ id, title, description }, index) => (
-            <a href="#kalkulacka" onClick={() => setServiceId(id)} className="service reveal" key={id}>
+            <a href="#kalkulacka" onClick={() => changeQuote({ serviceId: id })} className="service reveal" key={id}>
               <div className="service-photo">
                 <img src={'/images/service-' + index + '.webp'} loading="lazy" alt="" />
                 <span>0{index + 1}</span>
@@ -163,7 +131,7 @@ function LandingPage() {
               ))}
             </div>
           </div>
-          <PriceCalculator serviceId={serviceId} setServiceId={setServiceId} />
+          <PriceCalculator quote={quote} onChange={changeQuote} reservationUrl={reservationUrl} />
         </div>
       </section>
 
@@ -190,17 +158,10 @@ function LandingPage() {
         <div className="wrap contact-layout">
           <div className="contact-copy reveal">
             <SectionHeading eyebrow="Stříbro a okolí" title="Domluvte si termín" />
-            <p>V účtu vyberte vůz, službu a čas přistavení. Termín vám potvrdíme po ověření dostupnosti.</p>
-            <a href="/ucet?rezervace=1" className="button-primary">Rezervovat termín</a>
-            <small>Registrace je zdarma.</small>
-            <address className="contact-details">
-              <strong>{contact.isExample ? 'Ukázkové kontaktní údaje' : 'Kontakt'}</strong>
-              <div>
-                <PhoneLink />
-                <a className="contact-link" href={`mailto:${contact.email}`}>{contact.email}</a>
-              </div>
-              {contact.address}
-            </address>
+            <p>Zavolejte nám nebo pošlete žádost přes web. Stačí jméno, telefon a návrh termínu.</p>
+            <a href={reservationUrl} className="button-primary">Rezervovat termín</a>
+            <small>Rezervace bez registrace.</small>
+            <ContactDetails />
           </div>
         </div>
       </section>
@@ -239,7 +200,7 @@ function App() {
         <Suspense fallback={<main className="account-shell"><div className="route-progress" role="status" aria-label="Načítání účtu" /></main>}>
           <Page />
         </Suspense>
-      ) : <LandingPage />}
+      ) : route.path === '/rezervace' ? <ReservationPage /> : <LandingPage />}
     </>
   )
 }

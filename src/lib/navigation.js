@@ -41,15 +41,16 @@ export function useNavigation() {
 
   useEffect(() => {
     let request = 0
-    let warmed = false
-    function warm() {
-      if (warmed) return
-      warmed = true
-      preparePhoto(route.path === '/ucet' ? 'studio' : 'garage')
-      if (route.path === '/') loadAccount().catch(() => {})
+    const warmed = new Set()
+    function warm(path) {
+      if (path === route.path || warmed.has(path)) return
+      warmed.add(path)
+      preparePhoto(path === '/ucet' ? 'garage' : path === '/rezervace' ? 'polish' : 'studio')
+      if (path === '/ucet') loadAccount().catch(() => {})
     }
     function intent(event) {
-      if (event.target.closest?.('a[href^="/"]')) warm()
+      const link = event.target.closest?.('a[href^="/"]')
+      if (link) warm(link.pathname)
     }
     async function visit(url, push) {
       const current = ++request
@@ -83,7 +84,7 @@ export function useNavigation() {
       if (!link || link.target || link.hasAttribute('download') || event.defaultPrevented ||
         event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
       const url = new URL(link.href)
-      if (url.origin !== location.origin || !['/', '/ucet'].includes(url.pathname)) return
+      if (url.origin !== location.origin || !['/', '/ucet', '/rezervace'].includes(url.pathname)) return
       if (url.pathname === location.pathname) {
         // A section link can supersede an in-flight account request.
         request++
@@ -91,14 +92,14 @@ export function useNavigation() {
         return
       }
       event.preventDefault()
-      warm()
+      warm(url.pathname)
       visit(url, true)
     }
     function back() { visit(new URL(location.href), false) }
     function home() { visit(new URL('/', location.href), true) }
 
     // Idle warming is optional on metered connections. Intent still starts it immediately.
-    const idle = !navigator.connection?.saveData && window.requestIdleCallback?.(warm)
+    const idle = !navigator.connection?.saveData && window.requestIdleCallback?.(() => warm(route.path === '/ucet' ? '/' : '/ucet'))
     document.addEventListener('pointerover', intent)
     document.addEventListener('focusin', intent)
     document.addEventListener('click', click)

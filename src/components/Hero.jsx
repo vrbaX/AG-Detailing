@@ -6,7 +6,7 @@ const slides = [
   { image: 'polish', title: ['Korekce', 'laku'], text: 'Strojním leštěním odstraníme jemné škrábance a oživíme lesk laku.' },
 ]
 
-export default function Hero() {
+export default function Hero({ reservationUrl }) {
   const [index, setIndex] = useState(0)
   const [visible, setVisible] = useState(0)
   const images = useRef([])
@@ -39,7 +39,7 @@ export default function Hero() {
             </div>
           </div>
           <div className="hero-actions">
-            <a href="/ucet?rezervace=1" className="button-primary">Rezervovat termín</a>
+            <a href={reservationUrl} className="button-primary">Rezervovat termín</a>
             <a href="#sluzby" className="button-secondary">Naše služby</a>
           </div>
         </div>

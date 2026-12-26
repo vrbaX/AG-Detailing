@@ -1,0 +1,150 @@
+.reserve-page {
+  min-height:100svh; background:var(--carbon-surface); color:var(--pearl);
+  --reserve-padding:clamp(20px,2.1vw,36px);
+}
+.reserve-page .wrap { max-width:1240px }
+.reserve-page header { background:var(--carbon); border-bottom:1px solid var(--line) }
+.reserve-page header .wrap {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:var(--bar);
+}
+.reserve-page header a { min-height:44px }
+.reserve-hero {
+  isolation:isolate; position:relative; overflow:hidden; background:var(--carbon);
+  border-bottom:1px solid var(--line);
+}
+.reserve-photo {
+  position:absolute; z-index:-1; inset:0 0 0 34%;
+  mask-image:linear-gradient(90deg,transparent 4%,black 54%);
+}
+.reserve-photo img {
+  width:100%; height:100%; object-fit:cover; object-position:78% 47%;
+  animation:develop .62s var(--ease);
+}
+.reserve-hero .wrap { padding-block:clamp(28px,3vw,54px); animation:rise .46s var(--ease) backwards }
+.reserve-page :is(h1,h2) { font:400 clamp(52px,5vw,84px)/1.2 var(--display); text-transform:uppercase; letter-spacing:.012em }
+.reserve-page h1 { margin:14px 0 22px }
+.reserve-page h2 { font-size:clamp(28px,2.3vw,38px); margin-bottom:10px }
+.reserve-page :is(h1,h2) span { color:var(--rosso) }
+.reserve-methods { display:flex; flex-wrap:wrap; gap:12px }
+.reserve-methods button { padding-inline:22px; white-space:normal; min-height:52px }
+.reserve-methods .button-secondary { background:var(--carbon-2) }
+.reserve-methods .button-secondary:hover { background:var(--panel) }
+.reserve-content {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:20px; padding-block:24px 64px;
+}
+.reserve-quote, .reserve-options, .reserve-form, .reserve-phone {
+  min-width:0; border-radius:var(--radius-surface); border:1px solid var(--line);
+  padding:var(--reserve-padding); background:var(--carbon-2); animation:rise .45s var(--ease) backwards;
+}
+.reserve-quote .reserve-jump { display:none }
+.reserve-quote {
+  display:grid; grid-template-columns:1.55fr 1fr 1fr auto; align-items:baseline;
+  background:var(--carbon); padding-block:20px; animation-delay:.04s;
+}
+.reserve-quote > div { padding-inline:var(--reserve-padding); min-width:0 }
+.reserve-quote > div:first-child { padding-left:0 }
+.reserve-quote > div:last-of-type { padding-right:0 }
+.reserve-quote > div + div { border-left:1px solid var(--line) }
+.reserve-quote span {
+  display:block; font-size:11px; font-weight:800; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:6px;
+}
+.reserve-quote select, .reserve-form :is(input,textarea) {
+  display:block; min-width:0; width:100%; min-height:46px; color:var(--pearl); font-size:14px;
+  font-weight:650; border:1px solid #ffffff36; border-radius:4px; background:var(--carbon); padding:10px;
+}
+.reserve-quote select { background:var(--carbon-2) }
+.reserve-page :is(select,input,textarea):hover { border-color:#ffffff75 }
+.reserve-quote strong { display:block; animation:quote .26s var(--ease) }
+.reserve-quote > div:last-of-type { align-self:center }
+.reserve-form fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:18px }
+.reserve-form label { display:grid; gap:6px; min-width:0; font-size:13px; font-weight:750 }
+.reserve-form textarea { resize:vertical }
+.reserve-wide { grid-column:1/-1 }
+.reserve-form summary { min-height:44px; padding:11px 0; cursor:pointer; font-weight:700; font-size:14px }
+.reserve-form summary:hover { text-decoration:underline var(--rosso) 2px; text-underline-offset:5px }
+.reserve-form details label { margin:12px 0 }
+.reserve-form [role=alert], .reserve-form [role=status] { color:#ffc1bf; margin-top:8px }
+.reserve-phone .text-link { margin-top:12px; min-height:44px }
+.reserve-quote > div:last-of-type strong {
+  display:block; white-space:nowrap; font:400 clamp(24px,2vw,32px)/1.1 var(--display); letter-spacing:.025em;
+}
+.reserve-grid, .reserve-phone { display:grid; align-items:start; grid-template-columns:minmax(0,1.42fr) minmax(370px,1fr); gap:20px }
+.reserve-options p, .reserve-form p { font-size:14px; line-height:1.65 }
+.reserve-presets, .reserve-choices { display:grid; gap:10px }
+.reserve-presets { grid-template-columns:repeat(3,minmax(0,1fr)); margin-block:20px 16px }
+.reserve-presets button, .reserve-choices label {
+  display:flex; align-items:center; min-height:48px; background:var(--carbon); border-radius:4px;
+  border:1px solid var(--line); font-size:14px; line-height:1.4; font-weight:700;
+}
+.reserve-presets button { justify-content:center; padding:8px 4px }
+.reserve-presets [aria-pressed=true] { border-color:var(--rosso); background:var(--panel); box-shadow:inset 0 -2px var(--rosso) }
+.reserve-choices { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.reserve-choices label {
+  cursor:pointer; padding:13px 15px; gap:12px; min-height:58px;
+  color:#c2c6c8; transition:background-color .2s, color .2s, border-color .2s;
+}
+.reserve-choices label:has(:checked) { background:var(--panel); color:var(--pearl); border-color:#ffffff52 }
+.reserve-choices input { width:20px; height:20px; flex:none; accent-color:var(--rosso); cursor:pointer }
+.reserve-choices label:has(:focus-visible) { outline:2px solid var(--pearl); outline-offset:3px }
+.reserve-presets button:hover, .reserve-choices label:hover { border-color:var(--pearl) }
+.reserve-form { background:var(--panel); animation-delay:.06s }
+.reserve-count { display:flex; justify-content:space-between; align-items:baseline; gap:6px; flex-wrap:wrap; margin-block:20px 10px; padding-top:14px; border-top:1px solid var(--line) }
+.reserve-count strong { font-size:18px }
+.reserve-count span { color:#c2c6c8; font-size:13px; font-variant-numeric:tabular-nums }
+.reserve-form .button-primary { width:100%; margin-top:12px }
+.reserve-form .button-primary:disabled { background:#43474a; color:var(--pearl); transform:none; cursor:not-allowed }
+
+.reserve-page .contact-details { margin-top:18px; padding-top:16px; overflow-wrap:anywhere; font-size:14px }
+.reserve-page .contact-details div { column-gap:14px }
+.reserve-grid > .contact-details {
+  grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 24px; margin:0;
+}
+.reserve-phone { align-items:center; background:var(--panel) }
+.reserve-phone p { max-width:55ch }
+.reserve-phone .contact-details { margin:0; padding:0; border:none }
+.reserve-phone .contact-link[href^="tel:"] { font-size:clamp(20px,1.7vw,28px) }
+.reserve-phone .contact-details div { flex-direction:column; align-items:start }
+@media (min-width:1081px) and (min-height:720px) {
+  .reserve-hero .wrap { padding-block:clamp(24px,3.2vh,48px) }
+}
+@media (max-width:1080px) {
+  .reserve-page .wrap { width:calc(100% - 48px) }
+  .reserve-grid, .reserve-phone { grid-template-columns:minmax(0,1fr) }
+  .reserve-quote .reserve-jump { grid-column:1/-1; display:flex; min-height:44px; margin:8px 0 -12px }
+  .reserve-quote { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
+  .reserve-quote > div, .reserve-quote > div + div { border:none; padding:0 }
+  .reserve-photo { inset-inline-start:28%; mask-image:linear-gradient(90deg,transparent 15%,black 80%) }
+  .reserve-phone .contact-details { border-top:1px solid var(--line); padding-top:16px }
+}
+@media (max-width:760px) {
+  .reserve-page .wrap { width:calc(100% - 32px) }
+  .reserve-page { --reserve-padding:16px }
+  .reserve-content { gap:16px; padding-block:16px 40px }
+  .reserve-quote { grid-template-columns:minmax(0,1fr); gap:12px }
+  .reserve-quote select, .reserve-form :is(input,textarea) { font-size:16px; padding-inline:7px }
+  .reserve-quote > div:last-of-type { display:flex; align-items:baseline; gap:12px; justify-content:space-between }
+  .reserve-quote span { font-size:10px; margin-bottom:4px }
+  .reserve-methods button { flex:1; padding-inline:12px }
+  .reserve-page header .brand { font-size:0; gap:0 }
+  .reserve-page header .brand svg { width:60px }
+}
+@media (max-width:560px) {
+  .reserve-methods, .reserve-choices { grid-template-columns:minmax(0,1fr) }
+  .reserve-methods { display:grid; gap:10px }
+  .reserve-presets { grid-template-columns:1fr 1.4fr 1fr; gap:6px; margin:16px 0 12px }
+  .reserve-presets button { font-size:13px }
+  .reserve-choices { gap:8px }
+  .reserve-choices label { min-height:52px }
+  .reserve-photo { inset:0 0 auto 15%; height:180px; mask-image:linear-gradient(90deg,transparent 20%,black 95%) }
+  .reserve-photo img { mask-image:linear-gradient(black 54%,transparent); object-position:88% 50% }
+  .reserve-page h1 { font-size:clamp(42px,11vw,56px) }
+}
+@media (max-width:380px) {
+  .reserve-form fieldset { grid-template-columns:minmax(0,1fr) }
+  .reserve-quote select { padding-inline:4px }
+}
+@media (max-height:520px) {
+  .reserve-hero .wrap { padding-block:16px }
+  .reserve-hero h1 { font-size:38px; margin:6px 0 12px }
+}

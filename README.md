@@ -11,6 +11,14 @@ The publishable key is intended for browser use; Row Level Security protects dat
 Run `supabase/schema.sql` in the Supabase SQL Editor. It creates customer profiles, vehicles, services, bookings, job updates, RLS policies and an atomic booking-request function. Public registrations default to the customer role. Employee/admin roles must be assigned by a trusted administrator.
 
 
+### Guest reservations
+
+For a new project, run `supabase/schema.sql`, then `supabase/migrations/20261114_admin_reschedule_booking.sql` and `supabase/migrations/20261226_guest_bookings.sql`. For an existing project with staff bookings, apply only the new guest migration before deploying the frontend.
+
+All public booking links lead to `/rezervace`. The web form submits the name, phone, requested local date and time, and selected work to `request_guest_booking`. Email, vehicle details and notes are optional. No login, new profile or saved vehicle is required. The server interprets time in Europe/Prague and applies the service duration, buffer and calendar conflict check. Staff receive a pending request and call the guest to confirm. Signed-in customers can still use their garage and booking history at `/ucet`.
+
+Keep the catalog names in sync with the service titles in `src/lib/calculator.js`. Package presets in `src/lib/reservation.js` describe requested work. They do not change the estimate, catalog duration or final price. Replace the labeled examples in `src/contact.js` with verified contact details before accepting live calls.
+
 ## Supabase Auth production URLs
 
 Under **Authentication → URL Configuration** in the Supabase dashboard, use these values for AG Detailing.

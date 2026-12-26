@@ -346,3 +346,5 @@
   .account-form:not(:has(.password-field)) > label { grid-column:1/-1 }
   .account-legal { margin-top:10px }
 }
+
+.staff-booking-meta .contact-link { display:inline-flex; align-items:center; min-height:44px; overflow-wrap:anywhere }
