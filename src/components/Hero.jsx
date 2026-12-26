@@ -1,37 +1,48 @@
-import { ArrowDown, ArrowRight } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react'
+
+const slides = [
+  { image: 'studio', title: ['Detailing', 'automobilů'], text: 'Hloubkové čištění interiéru, šetrné mytí, korekce a ochrana laku ve Stříbře.' },
+  { image: 'interior', title: ['Čištění', 'interiéru'], text: 'Vyčistíme koberce, plasty i čalounění s ohledem na každý materiál.' },
+  { image: 'polish', title: ['Korekce', 'laku'], text: 'Strojním leštěním odstraníme jemné škrábance a oživíme lesk laku.' },
+]
 
 export default function Hero() {
+  const [index, setIndex] = useState(0)
+  const { image, title, text } = slides[index]
+  function move(step) {
+    setIndex(value => (value + slides.length + step) % slides.length)
+  }
+
   return (
-    <section id="top" className="hero-section">
-      <img
-        className="hero-still"
-        src="https://images.pexels.com/photos/36548466/pexels-photo-36548466.jpeg?auto=compress&cs=tinysrgb&w=3840"
-        alt=""
-        aria-hidden="true"
-        fetchPriority="high"
-      />
-      <div aria-hidden="true" className="hero-backdrop" />
-      <div aria-hidden="true" className="hero-mark">AG<span>.</span></div>
-      <div className="hero-content">
+    <section id="top" className="hero" aria-label="Detailing ve Stříbře">
+      <div className="hero-art">
+        <img key={image} src={'/images/' + image + '.webp'} alt="" fetchPriority="high" />
+      </div>
+      <div className="wrap hero-inner">
         <div className="hero-copy">
-          <div className="animate-fade-up mb-8 flex items-center gap-3 max-[700px]:mb-6">
-            <span className="h-px w-10 bg-[#D40000]" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.25em] text-white/75">Detailing automobilů / Stříbro</span>
+          <span className="eyebrow"><i />Stříbro, Plzeňský kraj</span>
+          <div aria-live="polite" aria-atomic="true">
+            <h1 key={image} className={image === 'interior' ? 'spaced' : undefined}>{title[0]}<br />{title[1]}<span>.</span></h1>
+            <p key={text}>{text}</p>
           </div>
-          <h1 className="animate-fade-up delay-1">
-            Detailing a ochrana<br />automobilů ve Stříbře.
-          </h1>
-          <p className="animate-fade-up delay-2">
-            Čištění interiéru, korekce laku a jeho ochrana. Vyberte si službu nebo se ozvěte pro doporučení podle stavu vašeho vozu.
-          </p>
-          <div className="animate-fade-up delay-3 hero-actions">
-            <a href="/ucet?rezervace=1" className="button-primary group"><span>Rezervovat termín</span><ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" /></a>
-            <a href="#sluzby" className="button-secondary">Prohlédnout služby</a>
+          <div className="hero-actions">
+            <a href="/ucet?rezervace=1" className="button-primary">Rezervovat termín <ArrowUpRight size={18} /></a>
+            <a href="#sluzby" className="button-secondary">Naše služby <ArrowDown size={16} /></a>
           </div>
-          <a href="#sluzby" className="hero-scroll">Prohlédnout nabídku <ArrowDown size={14} /></a>
+        </div>
+        <div className="hero-foot">
+          <a href="#sluzby" className="scroll-link"><ArrowDown size={16} />Posunout níže</a>
+          <div className="slide-controls">
+            <div className="slide-number" aria-hidden="true">0{index + 1}
+              <div><i style={{transform: 'translateX(' + index * 100 + '%)'}} /></div>
+              <span>0{slides.length}</span>
+            </div>
+            <button aria-label="Předchozí snímek" onClick={() => move(-1)}><ArrowLeft size={19} /></button>
+            <button aria-label="Další snímek" onClick={() => move(1)}><ArrowRight size={19} /></button>
+          </div>
         </div>
       </div>
-      <span className="hero-image-credit">Foto: Patrick Dziggel / Pexels</span>
     </section>
   )
 }

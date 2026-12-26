@@ -1,3 +1,5 @@
+import '../portal.css'
+import { Brand } from './Navbar'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, CarFront, Check, Clock3, LogOut, Plus, ShieldCheck, UserRound } from 'lucide-react'
 import { supabase, supabaseConfigured } from '../lib/supabase'
@@ -112,9 +114,9 @@ export default function AccountPage() {
   useEffect(() => {
     if (!session?.user || !profile || loading) return undefined
     if (new URLSearchParams(window.location.search).get('rezervace') !== '1' || profile.role !== 'customer') return undefined
-    const timer = window.setTimeout(() => document.getElementById('rezervace')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120)
+    const timer = window.setTimeout(() => document.getElementById(vehicles.length ? 'rezervace' : 'garaz')?.scrollIntoView({ block: 'start' }), 120)
     return () => window.clearTimeout(timer)
-  }, [session, profile, loading])
+  }, [session, profile, loading, vehicles.length])
 
   useEffect(() => {
     if (!session?.user || !['admin','employee'].includes(profile?.role)) return undefined
@@ -327,7 +329,7 @@ export default function AccountPage() {
     <main className="account-shell">
       <a className="account-back" href="/"><ArrowLeft size={16} /> Zpět na web</a>
       <section className="account-card">
-        <span className="account-mark">AG<span>.</span></span>
+        <Brand href="/" />
         <h1>Přístup k účtu není nastaven</h1>
         <p>Chybí připojení k databázi. Přihlašování se aktivuje po nastavení proměnných projektu.</p>
       </section>
@@ -342,7 +344,7 @@ export default function AccountPage() {
       <div className="account-auth-layout">
         <section className="account-intro">
           <span className="account-kicker"><i /> ZÁKAZNICKÁ ZÓNA</span>
-          <span className="account-mark">AG<span>.</span></span>
+          <Brand href="/" />
           <h1>Péče o vůz.<br /><em>Pod kontrolou.</em></h1>
           <p>Na jednom místě najdete termíny, informace o svém voze a průběh práce.</p>
           <div className="account-feature"><ShieldCheck size={18} /> Soukromý přístup k vašim zakázkám</div>
@@ -377,7 +379,7 @@ export default function AccountPage() {
   return (
     <main className="account-dashboard">
       <header className="account-topbar">
-        <a href="/" className="account-brand">AG<span>.</span><small>DETAILING</small></a>
+        <Brand href="/" />
         <div className="account-top-actions">
           <span><UserRound size={15} /> {profile?.full_name || session.user.email}</span>
           <button onClick={signOut}><LogOut size={15} /> Odhlásit</button>
@@ -386,7 +388,11 @@ export default function AccountPage() {
       <div className="account-content">
         <div className="account-welcome">
           <div><span className="account-kicker"><i /> {staff ? 'SPRÁVA PROVOZU' : 'ZÁKAZNICKÝ ÚČET'}</span><h1>{staff ? 'Přehled zakázek.' : <>Váš vůz.<br /><em>Aktuální stav.</em></>}</h1></div>
-          <p>{staff ? 'Přehled přijatých žádostí a aktuální práce.' : 'Termíny, vozidla a průběh detailingu na jednom místě.'}</p>
+          {staff ? <p>Přehled přijatých žádostí a aktuální práce.</p> : !loading && (
+            <a className="button-primary" onClick={() => { if (!vehicles.length) setShowVehicleForm(true) }} href={vehicles.length ? '#rezervace' : '#garaz'}>
+              {vehicles.length ? 'Rezervovat termín' : 'Přidat první vozidlo'} <ArrowUpRight size={18} />
+            </a>
+          )}
         </div>
         {error && <p className="account-alert account-error">{error}</p>}
         {message && <p className="account-alert account-success">{message}</p>}
@@ -396,8 +402,8 @@ export default function AccountPage() {
             onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRefresh={loadDashboard} onRoleChange={setUserRole} />
         ) : (
           <>
-            <section className="account-section">
-              <div className="account-section-title"><div><span>GARÁŽ</span><h2>Vaše vozidla</h2></div><button className="account-outline-button" onClick={() => setShowVehicleForm(!showVehicleForm)}><Plus size={15} /> Přidat vozidlo</button></div>
+            <section className="account-section" id="garaz">
+              <div className="account-section-title"><div><span>GARÁŽ</span><h2>Vaše vozidla</h2></div><button className="account-outline-button" aria-expanded={showVehicleForm} onClick={() => setShowVehicleForm(!showVehicleForm)}><Plus size={15} /> {showVehicleForm ? 'Zavřít formulář' : 'Přidat vozidlo'}</button></div>
               {showVehicleForm && <form className="account-inline-form" onSubmit={addVehicle}>
                 <input placeholder="Značka" value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm,make:e.target.value})} required />
                 <input placeholder="Model" value={vehicleForm.model} onChange={e => setVehicleForm({...vehicleForm,model:e.target.value})} required />
@@ -412,6 +418,7 @@ export default function AccountPage() {
             </section>
             <section className="account-section" id="rezervace">
               <div className="account-section-title"><div><span>REZERVACE</span><h2>Požádat o termín</h2></div></div>
+              {!vehicles.length && <a className="account-prerequisite" onClick={() => setShowVehicleForm(true)} href="#garaz">Nejdřív přidejte vozidlo do garáže <ArrowUpRight size={16} /></a>}
               <form className="account-booking-form" onSubmit={requestBooking}>
                 <label>Vozidlo<select value={bookingForm.vehicle} onChange={e => setBookingForm({...bookingForm,vehicle:e.target.value})} required><option value="">Vyberte vozidlo</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.make} {v.model}</option>)}</select></label>
                 <label>Služba<select value={bookingForm.service} onChange={e => setBookingForm({...bookingForm,service:e.target.value})} required><option value="">Vyberte službu</option>{services.map(s => <option key={s.id} value={s.id}>{s.name} · {Math.round(s.estimated_minutes / 60 * 10) / 10} h práce</option>)}</select></label>

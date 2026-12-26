@@ -1,0 +1,42 @@
+# AG Detailing
+
+Apply these rules across the Czech landing page, customer accounts and staff tools. Preserve the existing booking routes, role checks and pricing logic.
+
+## Palette and the 60–30–10 rule
+
+Use the tokens from `src/index.css`. Check the visual balance of each screen at desktop and mobile sizes. The percentages describe approximate visual weight, including the photographs.
+
+| Share | Palette | Where to use it |
+| --- | --- | --- |
+| 60% | Carbon `--carbon #111315` | Dominant canvas, dark negative space and deep shadows in photos |
+| 30% | Graphite `--carbon-2 #171A1D`, panel `--panel #1B1F22`, pearl `--pearl #F0EEE8`, muted gray `--muted #999DA0` | Section contrast, cards, type, dividers and neutral reflections |
+| 10% | Rosso `--rosso #D40000` | Primary actions, active indicators, slashes, heading punctuation and selective red reflections |
+
+Keep red concentrated around the next action. Use pearl for readable labels and headings. Reserve status colors for meaningful feedback and pair them with text. Keep Anton for short display headings and Manrope for reading and controls. Verify Czech accents, especially on uppercase headings.
+
+## Texture is part of the design
+
+- Give each major surface a tactile detail. Use fine film grain (`public/images/grain.png`) on carbon, diagonal tire-tread hatching on dividers and crisp, machined edges on panels.
+- Use tightly cropped automotive imagery with directional light. Leather stitching, foam, water beads and polished paint should carry the texture. Keep the text area quiet.
+- Prefer solid fills. Remove decorative gradients, glows and glass layers. A short photo mask is appropriate where needed for readability or a seamless crop.
+- Use local optimized WebP images. Keep illustrative artwork separate from claims about completed customer work.
+
+## Slight, vivid motion everywhere
+
+- Give every section a restrained entrance and every interactive control visible feedback. Cover navigation, service images, buttons, forms, price updates, FAQ answers and portal states.
+- Use 160–260 ms for hover, focus and press feedback. Move an arrow 2–4 px, draw a red underline or change the border. Use 400–650 ms for section reveals, with small staggered offsets, and a gentle zoom on photography.
+- Favor opacity and transforms. Avoid layout shifts, distracting loops, flashing, forced autoplay and movement that implies a static panel is clickable.
+- Respect `prefers-reduced-motion: reduce` throughout. Disable transitions, entrances and smooth scrolling while preserving visible focus and immediate state changes.
+
+## Responsive scaling and action placement
+
+- Put the primary action in the initial line of sight. Keep booking visible in the header and beside the hero offer. Place the estimate link next to services, the next step next to the result, and account actions next to the task they affect. Lead with the sign-in form on small screens.
+- Give the main action the strongest contrast and a clear Czech verb. Keep supporting actions readable on solid or shaded surfaces. Avoid hiding important actions behind hover or an overflow menu.
+- Scale headings and spacing before shrinking controls. Aim for touch targets at least 44 × 44 CSS pixels, primary actions 48–56 px tall, and 16 px mobile inputs. Let rows wrap or stack. Keep labels, keyboard focus, feedback and disabled-state explanations visible.
+- Check at 320, 390, 768, 1024, 1366 and 1920 CSS pixels wide, short landscape heights and 200% zoom. Verify there is no horizontal scrolling, clipping, obscured anchor targets or collision between Czech accents. Check the first viewport and every form with actual or representative data.
+
+## Checks
+
+Run `npm install`, `npm run dev` and `npm run build`. Test narrow phones, tablet and desktop. Check keyboard navigation, the mobile menu, carousel, calculator, FAQ, /ucet and /ucet?rezervace=1. Verify reduced motion and that content remains readable without animation.
+
+Follow README.md for Supabase configuration. Keep secrets out of the frontend and Git. Report which authenticated flows could not be tested when no backend is configured.

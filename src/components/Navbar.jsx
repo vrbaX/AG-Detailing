@@ -1,42 +1,63 @@
-import { ArrowUpRight, ChevronDown, UserRound } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Menu, UserRound, X } from 'lucide-react'
 
 const navigation = [
-  { label: 'Služby', href: '#sluzby' },
-  { label: 'Odhad ceny', href: '#cena' },
-  { label: 'FAQ', href: '#faq' },
+  ['top', 'Úvod'], ['sluzby', 'Služby'], ['cena', 'Ceník'], ['faq', 'FAQ'], ['kontakt', 'Kontakt'],
 ]
 
-export default function Navbar() {
+export function Brand({ href = '#top' }) {
   return (
-    <header className="site-header">
-      <nav className="mx-auto flex h-[82px] max-w-[1440px] items-center justify-between px-12 max-[700px]:h-[70px] max-[700px]:px-5" aria-label="Hlavní navigace">
-        <a href="#top" aria-label="AG DETAILING — úvodní stránka" className="flex items-center gap-3">
-          <span className="text-[31px] font-extrabold tracking-[-0.09em]">AG<span className="text-[#D40000]">.</span></span>
-          <span className="h-7 w-px bg-white/20" />
-          <span className="text-[9px] font-bold tracking-[0.24em] text-white/65">DETAILING</span>
-        </a>
-        <div className="desktop-nav-links flex items-center gap-9">
-          {navigation.map(item => (
-            <a key={item.label} href={item.href} className="group relative py-2 text-[11px] font-bold tracking-[0.06em] text-white/70 transition-colors duration-200 hover:text-white">
-              {item.label}
-              <span className="absolute bottom-0 left-0 h-px w-0 bg-[#D40000] transition-all duration-300 group-hover:w-full" />
-            </a>
+    <a href={href} className="brand" aria-label="AG Detailing – úvod">
+      <svg viewBox="0 0 89 32" width="82" aria-hidden="true">
+        <path fill="currentColor" fillRule="evenodd" d="M0 31 23 1H36L39 31H29L28.7 26H15L11.3 31ZM20 19H28L27.4 9Z"/>
+        <path fill="currentColor" d="M77 1H53Q46 1 44 8L40 23Q38 31 47 31H69L74 13H57L55 19.5H63L61.7 24H50L54.5 8H75Z"/>
+        <path fill="var(--rosso)" d="M80 1H89L81 31H72Z"/>
+      </svg>
+      Detailing
+    </a>
+  )
+}
+
+export default function Navbar() {
+  const [active, setActive] = useState('top')
+  const [open, setOpen] = useState(false)
+  const toggle = useRef(null)
+
+  useEffect(() => {
+    const sections = navigation.map(([id]) => document.getElementById(id))
+    function trackSection() {
+      const bottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+      setActive(bottom ? 'kontakt' : sections.findLast(section => section.getBoundingClientRect().top <= 130)?.id || 'top')
+    }
+    trackSection()
+    window.addEventListener('scroll', trackSection, { passive: true })
+    return () => window.removeEventListener('scroll', trackSection)
+  }, [])
+
+  return (
+    <header className="site-header" onKeyDown={event => {
+      if (open && event.key === 'Escape') {
+        setOpen(false)
+        toggle.current.focus()
+      }
+    }} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    }}>
+      <nav className="wrap" aria-label="Hlavní navigace" onClick={event => {
+        if (event.target.closest('a')) setOpen(false)
+      }}>
+        <Brand />
+        <button className="menu-toggle" ref={toggle} aria-label="Menu" aria-expanded={open} aria-controls="links" onClick={() => setOpen(!open)}>
+          {open ? <X /> : <Menu />}
+        </button>
+        <div id="links" className={open ? 'links open' : 'links'}>
+          {navigation.map(([id, label]) => (
+            <a key={id} href={'#' + id} aria-current={active === id ? 'location' : undefined}>{label}</a>
           ))}
         </div>
-        <details className="mobile-nav">
-          <summary>Menu <ChevronDown size={14} /></summary>
-          <div className="mobile-nav-panel">
-            {navigation.map(item => <a key={item.label} href={item.href}>{item.label}</a>)}
-          </div>
-        </details>
         <div className="nav-actions">
-          <a href="/ucet?rezervace=1" className="button-nav group">
-            <span>Rezervovat</span>
-            <ArrowUpRight size={14} aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </a>
-          <a href="/ucet" className="button-nav account-nav-button group" aria-label="Zákaznický účet">
-            <UserRound size={15} aria-hidden="true" /><span>Účet</span>
-          </a>
+          <a href="/ucet" className="account-link" aria-label="Zákaznický účet"><UserRound size={20} /></a>
+          <a href="/ucet?rezervace=1" className="button-primary">Rezervovat <ArrowUpRight size={17} /></a>
         </div>
       </nav>
     </header>
