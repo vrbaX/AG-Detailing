@@ -3,8 +3,18 @@ import { Brand } from './Navbar'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { UserRound } from 'lucide-react'
 import { getSupabase, supabaseConfigured } from '../lib/supabase'
+import { accountCallback, clearAuthLink, readAuthLink } from '../lib/authLinks'
 import StaffDashboard from './StaffDashboard'
 import { animateChange } from '../lib/navigation'
+
+const accountRedirect = accountCallback(import.meta.env.VITE_SITE_URL)
+const authForms = {
+  login: { label: 'Vítejte zpět', title: 'Přihlášení', action: 'Přihlásit se' },
+  register: { label: 'Nový účet', title: 'Registrace', action: 'Vytvořit účet' },
+  reset: { label: 'Obnova přístupu', title: 'Obnovit heslo', action: 'Odeslat odkaz' },
+  update: { label: 'Obnova přístupu', title: 'Nové heslo', action: 'Uložit heslo' },
+}
+const expiredLink = 'Odkaz už není platný. Nechte si poslat nový odkaz pro obnovu hesla.'
 
 const statusLabels = {
   pending: 'Čeká na potvrzení',
@@ -22,6 +32,7 @@ const progressLabels = ['Přijato', 'Potvrzeno', 'V realizaci', 'Kontrola', 'Př
 
 function getFriendlyError(error, context = 'general') {
   const message = String(error?.message || '').toLowerCase()
+  if (error?.code === 'same_password') return 'Nové heslo se musí lišit od původního.'
   if (message.includes('invalid login credentials')) return 'Nesprávný e-mail nebo heslo. Zkontrolujte přihlašovací údaje a zkuste to znovu.'
   if (message.includes('email not confirmed')) return 'Nejdříve potvrďte svou e-mailovou adresu pomocí odkazu v e-mailu.'
   if (message.includes('user already registered') || message.includes('already been registered')) return 'Účet s touto e-mailovou adresou už existuje. Přihlaste se nebo obnovte heslo.'
@@ -62,10 +73,13 @@ async function fetchAllRows(buildQuery, pageSize = 500) {
 }
 
 export default function AccountPage() {
+  const [link] = useState(readAuthLink)
   const [supabase] = useState(getSupabase)
-  const [session, setSession] = useState(null)
+  const [authSession, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState('login')
+  // Keep the dashboard and its data requests out of the password form.
+  const session = mode === 'update' ? null : authSession
   const [readyFor, setReadyFor] = useState(null)
   const dashboardRequest = useRef(0)
   const bookingOpened = useRef(false)
@@ -104,22 +118,44 @@ export default function AccountPage() {
       return
     }
     let active = true
-    supabase.auth.getSession().then(({ data }) => {
+    function beginRecovery(userId) {
+      // Preserve the form on refresh without saving tokens in the URL or history state.
+      history.replaceState({ ...history.state, recoveryFor: userId }, '', location.href)
+      setMode('update')
+      setError('')
+      setMessage('')
+    }
+    async function restoreSession() {
+      const initError = link.hasToken && (await supabase.auth.initialize()).error
+      const { data, error } = await supabase.auth.getSession()
       if (!active) return
-      setSession(data.session)
-      const callbackParams = new URLSearchParams(window.location.hash.slice(1))
-      const callbackError = callbackParams.get('error_description')
-      if (callbackError) {
-        setError('Potvrzení e-mailu se nepodařilo dokončit. Otevřete nejnovější potvrzovací e-mail a zkuste odkaz znovu.')
-      } else if (callbackParams.has('access_token') || callbackParams.get('type') === 'signup') {
+      const current = data.session
+      if (link.failed || link.recovery || link.signup || link.hasToken) clearAuthLink()
+      if (link.failed || initError || (link.recovery && (!link.hasToken || error || !current))) {
+        setMode(link.signup ? 'login' : 'reset')
+        setError(link.signup ? 'Odkaz pro potvrzení e-mailu už není platný.' : expiredLink)
+      } else if (current && (link.recovery || history.state?.recoveryFor === current.user.id)) {
+        beginRecovery(current.user.id)
+      } else if (link.signup && current) {
         setMessage('E-mailová adresa byla potvrzena. Váš účet je připravený.')
       }
-      if (callbackError || callbackParams.has('access_token') || callbackParams.has('type')) {
-        window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
-      }
+      setSession(current)
+      setLoading(false)
+    }
+    restoreSession().catch(error => {
+      if (!active) return
+      if (link.hasToken || link.failed) clearAuthLink()
+      setError(getFriendlyError(error))
       setLoading(false)
     })
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active || event === 'INITIAL_SESSION') return
+      if (event === 'PASSWORD_RECOVERY' && link.recovery && nextSession) {
+        beginRecovery(nextSession.user.id)
+      } else if (event === 'SIGNED_OUT' || (history.state?.recoveryFor && history.state.recoveryFor !== nextSession?.user.id)) {
+        history.replaceState({ ...history.state, recoveryFor: null }, '', location.href)
+        setMode('login')
+      }
       setSession(nextSession)
       setLoading(false)
     })
@@ -127,7 +163,7 @@ export default function AccountPage() {
       active = false
       listener.subscription.unsubscribe()
     }
-  }, [])
+  }, [link, supabase])
 
   useEffect(() => {
     if (!ready || !profile || bookingOpened.current) return
@@ -216,24 +252,45 @@ export default function AccountPage() {
     const form = new FormData(event.currentTarget)
     const email = String(form.get('email') || '').trim()
     const password = String(form.get('password') || '')
-    let result
-    if (mode === 'register') {
-      result = await supabase.auth.signUp({
-        email, password,
-        options: {
-          data: { full_name: String(form.get('full_name') || '').trim() },
-          emailRedirectTo: window.location.origin + '/ucet',
-        },
-      })
-      if (!result.error) setMessage('Registrace proběhla. Pokud je vyžadováno ověření e-mailu, potvrďte jej přes odkaz v doručené zprávě.')
-    } else if (mode === 'reset') {
-      result = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + '/ucet' })
-      if (!result.error) setMessage('Pokud účet s touto adresou existuje, pošleme odkaz pro změnu hesla.')
-    } else {
-      result = await supabase.auth.signInWithPassword({ email, password })
+    try {
+      if (mode === 'update') {
+        if (password !== form.get('confirmPassword')) {
+          setError('Hesla se neshodují. Zadejte je prosím znovu.')
+          return
+        }
+        const { data } = await supabase.auth.getSession()
+        if (!data.session || data.session.user.id !== authSession.user.id) {
+          setError(expiredLink)
+          return
+        }
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) throw error
+        history.replaceState({ ...history.state, recoveryFor: null }, '', location.href)
+        setMode('login')
+        setMessage('Nové heslo bylo uloženo.')
+      } else if (mode === 'register') {
+        const { error } = await supabase.auth.signUp({
+          email, password,
+          options: {
+            data: { full_name: String(form.get('full_name') || '').trim() },
+            emailRedirectTo: accountRedirect,
+          },
+        })
+        if (error) throw error
+        setMessage('Registrace proběhla. Pokud je vyžadováno ověření e-mailu, potvrďte jej přes odkaz v doručené zprávě.')
+      } else if (mode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: accountRedirect })
+        if (error) throw error
+        setMessage('Pokud účet s touto adresou existuje, pošleme odkaz pro změnu hesla.')
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        if (error) throw error
+      }
+    } catch (error) {
+      setError(getFriendlyError(error, 'auth'))
+    } finally {
+      setBusy(false)
     }
-    if (result?.error) setError(getFriendlyError(result.error, 'auth'))
-    setBusy(false)
   }
 
   async function addVehicle(event) {
@@ -385,22 +442,25 @@ export default function AccountPage() {
           </div>
         ) : <section className="account-card">
           <div className="account-card-heading" key={mode}>
-            <span className="eyebrow">{mode === 'register' ? 'Nový účet' : mode === 'reset' ? 'Obnova přístupu' : 'Vítejte zpět'}</span>
-            <h1>{mode === 'register' ? 'Registrace' : mode === 'reset' ? 'Obnovit heslo' : 'Přihlášení'}<span>.</span></h1>
+            <span className="eyebrow">{authForms[mode].label}</span>
+            <h1>{authForms[mode].title}<span>.</span></h1>
+            {mode === 'update' && <p>Nastavte si nové heslo pro {authSession.user.email}.</p>}
             {mode === 'reset' && <p>Pošleme vám odkaz pro nastavení nového hesla.</p>}
           </div>
-          <form className="account-form" onSubmit={handleAuth}>
+          <form className="account-form" onSubmit={handleAuth} key={mode === 'update' ? 'update' : 'auth'}>
             {mode === 'register' && <label>Jméno a příjmení<input name="full_name" autoComplete="name" placeholder="Vaše jméno" required /></label>}
-            <label>E-mail<input type="email" name="email" autoComplete="email" placeholder="vas@email.cz" required /></label>
-            {mode !== 'reset' && <label>Heslo<input type="password" name="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} placeholder="Minimálně 8 znaků" minLength={8} required /></label>}
+            {mode !== 'update' && <label>E-mail<input type="email" name="email" autoComplete="email" placeholder="vas@email.cz" required /></label>}
+            {mode !== 'reset' && <label>{mode === 'update' ? 'Nové heslo' : 'Heslo'}<input type="password" name="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} placeholder="Minimálně 8 znaků" minLength={8} required /></label>}
+            {mode === 'update' && <label>Potvrzení hesla<input type="password" name="confirmPassword" autoComplete="new-password" minLength={8} required /></label>}
             {mode === 'login' && <button className="account-text-button" type="button" onClick={() => switchMode('reset')}>Zapomenuté heslo?</button>}
-            {error && <p className="account-alert account-error">{error}</p>}
-            {message && <p className="account-alert account-success">{message}</p>}
-            <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Chvíli strpení…' : mode === 'register' ? 'Vytvořit účet' : mode === 'reset' ? 'Odeslat odkaz' : 'Přihlásit se'}</button>
+            {error && <p role="alert" className="account-alert account-error">{error}</p>}
+            {message && <p role="status" className="account-alert account-success">{message}</p>}
+            <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Chvíli strpení…' : authForms[mode].action}</button>
           </form>
           <div className="account-switch">
             {mode === 'login' && <>Ještě nemáte účet? <button onClick={() => switchMode('register')}>Zaregistrovat se</button></>}
             {mode === 'register' && <>Už účet máte? <button onClick={() => switchMode('login')}>Přihlásit se</button></>}
+            {mode === 'update' && <button disabled={busy} onClick={signOut}>Odhlásit se</button>}
             {mode === 'reset' && <button onClick={() => switchMode('login')}>Zpět na přihlášení</button>}
           </div>
           <p className="account-legal">Pokračováním souhlasíte se zpracováním údajů nezbytných pro vedení zákaznického účtu.</p>

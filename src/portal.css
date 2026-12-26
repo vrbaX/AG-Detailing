@@ -689,7 +689,7 @@
 .account-form .account-submit:enabled:active { transform:scale(.975) }
 .account-card-heading { animation:portalSoftIn .32s var(--ease) both }
 .account-card-heading h1 { font-size:clamp(36px,3vw,52px); margin:18px 0 0 }
-.account-card-heading p { margin-top:12px; font-size:14px }
+.account-card-heading p { margin-top:12px; font-size:14px; overflow-wrap:anywhere }
 .auth-scene .account-form { margin-top:24px }
 .auth-scene .account-switch button { text-decoration:underline; text-underline-offset:5px; text-decoration-color:var(--rosso) }
 .auth-scene .account-legal { margin-top:10px }

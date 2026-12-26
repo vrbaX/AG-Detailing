@@ -13,11 +13,17 @@ Run `supabase/schema.sql` in the Supabase SQL Editor. It creates customer profil
 
 ## Supabase Auth production URLs
 
-In Supabase Dashboard → Authentication → URL Configuration:
+Under **Authentication → URL Configuration** in the Supabase dashboard, use these values for AG Detailing.
 
-- Set **Site URL** to the public production website origin (not localhost).
-- Add the exact production account callback URL to **Redirect URLs**, ending in `/ucet`.
-- If using a Cloudflare Pages preview hostname, add that preview URL separately. Keep localhost only as an optional development redirect.
-- In Authentication → Email Templates → Confirm signup, use the Supabase `{{ .ConfirmationURL }}` variable for the confirmation link. If a custom template builds its own callback URL, it must use `{{ .RedirectTo }}` (or the correct production Site URL), not a hard-coded localhost address.
+| Setting | Value |
+| --- | --- |
+| Site URL | `https://ag-detailing.vrba0009.workers.dev` |
+| Redirect URLs | `https://ag-detailing.vrba0009.workers.dev/ucet` |
 
-The account UI requests `window.location.origin + '/ucet'` for signup confirmation and password-reset redirects. Supabase still requires that destination to be present in the Redirect URLs allow list. See the [redirect URL documentation](https://supabase.com/docs/guides/auth/redirect-urls) and [email template variables](https://supabase.com/docs/guides/auth/auth-email-templates).
+Keep the exact account URL on the allow list. Supabase can fall back to the Site URL if the requested redirect is missing. In **Authentication → Email Templates**, both **Reset password** and **Confirm signup** should link to `{{ .ConfirmationURL }}` so Supabase verifies the token before returning the visitor to the site.
+
+The app uses this public origin for email links even when the request starts on a development or preview host. To deploy to a new domain, set `VITE_SITE_URL` to its public HTTPS origin at build time and update both dashboard settings. Keep the Supabase project and callback site paired.
+
+After changing settings, request a **new** link from **Zapomenuté heslo?**. Open it in a signed-out browser and check that **Nové heslo** appears. A valid link should survive a refresh of the form. After saving, verify sign-in with the new password. Reusing the email link should offer another request.
+
+See [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) and [email templates](https://supabase.com/docs/guides/auth/auth-email-templates).
