@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Navbar, { Brand } from './components/Navbar'
 import Hero from './components/Hero'
+import { loadAccount, useNavigation } from './lib/navigation'
 
-const AccountPage = lazy(() => import('./components/AccountPage'))
+const AccountPage = lazy(loadAccount)
 
 const services = [
   {
@@ -110,7 +111,7 @@ function LandingPage() {
           currentObserver.unobserve(entry.target)
         }
       })
-    }, { threshold: 0 })
+    }, { rootMargin: '70px 0px' })
     elements.forEach(element => observer.observe(element))
     return () => observer.disconnect()
   }, [])
@@ -163,10 +164,12 @@ function LandingPage() {
         <div className="faq-list reveal">
           {faqs.map(([question, answer], index) => (
             <div className={'faq-item ' + (openFaq === index ? 'is-open' : '')} key={question}>
-              <button type="button" onClick={() => setOpenFaq(openFaq === index ? -1 : index)} aria-expanded={openFaq === index}>
+              <button type="button" onClick={() => setOpenFaq(openFaq === index ? -1 : index)} aria-expanded={openFaq === index} aria-controls={'answer-' + index}>
                 <span>{question}</span><span aria-hidden="true">{openFaq === index ? '−' : '+'}</span>
               </button>
-              {openFaq === index && <p>{answer}</p>}
+              <div id={'answer-' + index} className="faq-answer" aria-hidden={openFaq !== index}>
+                <div><p>{answer}</p></div>
+              </div>
             </div>
           ))}
         </div>
@@ -196,11 +199,32 @@ function LandingPage() {
 }
 
 function App() {
-  if (window.location.pathname !== '/ucet') return <LandingPage />
+  const { route, pending } = useNavigation()
+  const previous = useRef(route.path)
+  useLayoutEffect(() => {
+    if (previous.current === route.path) return
+    previous.current = route.path
+    const main = document.querySelector('main')
+    main.tabIndex = -1
+    main.focus({ preventScroll: true })
+    const anchor = document.getElementById(location.hash.slice(1))
+    if (history.state?.scrollY != null || !anchor) {
+      window.scrollTo({ top: history.state?.scrollY ?? 0, behavior: 'instant' })
+    } else {
+      anchor.scrollIntoView({ behavior: 'instant' })
+    }
+  }, [route.path])
+
+  const Page = route.Page || AccountPage
   return (
-    <Suspense fallback={<main className="account-shell">Načítání účtu…</main>}>
-      <AccountPage />
-    </Suspense>
+    <>
+      {pending && <div role="status" aria-label="Načítání stránky" className="route-progress" />}
+      {route.path === '/ucet' ? (
+        <Suspense fallback={<main className="account-shell"><div className="route-progress" role="status" aria-label="Načítání účtu" /></main>}>
+          <Page />
+        </Suspense>
+      ) : <LandingPage />}
+    </>
   )
 }
 

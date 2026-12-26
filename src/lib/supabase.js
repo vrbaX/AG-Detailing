@@ -5,12 +5,16 @@ const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
 export const supabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey)
 
-export const supabase = supabaseConfigured
-  ? createClient(supabaseUrl, supabasePublishableKey, {
-      auth: {
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: true,
-      },
-    })
-  : null
+// Preloading account code must not start an auth session on the landing page.
+let client
+export function getSupabase() {
+  if (!supabaseConfigured) return null
+  client ??= createClient(supabaseUrl, supabasePublishableKey, {
+    auth: {
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: true,
+    },
+  })
+  return client
+}

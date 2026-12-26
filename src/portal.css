@@ -145,17 +145,17 @@
 .staff-booking-controls select:disabled{opacity:.55;cursor:wait}
 
 /* Restrained motion across the portal, matching the landing page */
-@keyframes portalRise{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-.account-intro,.account-card,.account-topbar,.account-welcome,.account-section{animation:portalRise .65s cubic-bezier(.2,.7,.2,1) both}
-.account-card{animation-delay:.08s}
-.account-section:nth-of-type(2){animation-delay:.08s}
-.account-section:nth-of-type(3){animation-delay:.14s}
-.account-section:nth-of-type(4){animation-delay:.2s}
+@keyframes portalRise{from{opacity:.22;transform:translate3d(0,20px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.account-intro,.account-card,.account-topbar,.account-welcome,.account-section{animation:portalRise .42s var(--ease) backwards}
+.account-card{animation-delay:.025s}
+.account-section:nth-of-type(2){animation-delay:.05s}
+.account-section:nth-of-type(3){animation-delay:.09s}
+.account-section:nth-of-type(4){animation-delay:.12s}
 .staff-booking{animation:portalRise .48s cubic-bezier(.2,.7,.2,1) both}
 .staff-booking:nth-child(2){animation-delay:.05s}
 .staff-booking:nth-child(3){animation-delay:.1s}
 .staff-booking:nth-child(4){animation-delay:.15s}
-.staff-booking:nth-child(5){animation-delay:.2s}
+.staff-booking:nth-child(5){animation-delay:.12s}
 .account-vehicle,.customer-booking{transition:transform .25s,border-color .25s,background .25s}
 .account-vehicle:hover,.customer-booking:hover{transform:translateY(-2px);border-color:rgba(212,0,0,.28)}
 .account-outline-button,.account-top-actions button,.account-switch button,.account-text-button{transition:color .2s,border-color .2s,background .2s,transform .2s}
@@ -189,7 +189,7 @@
   background: rgba(212,0,0,.08);
   transform: translateX(-2px);
 }
-.account-intro { animation: portalRise .7s cubic-bezier(.2,.7,.2,1) both; }
+
 .account-card {
   position: relative;
   overflow: hidden;
@@ -681,6 +681,12 @@
   box-shadow:0 24px 64px #0008,inset 0 1px #ffffff0a;
 }
 .auth-scene .account-card::before { display:none }
+.account-pending { min-height:min(540px,65svh) }
+.account-pending .route-progress { position:absolute }
+.account-form label { transition:color .2s }
+.account-form label:focus-within { color:white }
+.account-form input,.account-form .account-submit { transition:transform .22s var(--ease),border-color .2s,background-color .2s }
+.account-form .account-submit:enabled:active { transform:scale(.975) }
 .account-card-heading { animation:portalSoftIn .32s var(--ease) both }
 .account-card-heading h1 { font-size:clamp(36px,3vw,52px); margin:18px 0 0 }
 .account-card-heading p { margin-top:12px; font-size:14px }

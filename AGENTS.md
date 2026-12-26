@@ -26,6 +26,8 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 
 - Give every section a restrained entrance and every interactive control visible feedback. Cover navigation, service images, buttons, forms, price updates, FAQ answers and portal states.
 - Use 160–260 ms for hover, focus and press feedback. Lift a button 2 px, draw a red underline or change the border. Use 400–650 ms for section reveals, with small staggered offsets, and a gentle zoom on photography.
+- Warm the next view without starting authentication. Keep the existing page visible while code loads, then crossfade in a single 250–350 ms transition. Never wait for an exit animation before starting navigation. Preserve the active form and filters on refresh.
+- Check browser history, modified clicks, rapid slide changes, slow loads and the fallback without View Transitions.
 - Favor opacity and transforms. Avoid layout shifts, distracting loops, flashing, forced autoplay and movement that implies a static panel is clickable.
 - Respect `prefers-reduced-motion: reduce` throughout. Disable transitions, entrances and smooth scrolling while preserving visible focus and immediate state changes.
 

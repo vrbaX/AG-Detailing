@@ -1,9 +1,10 @@
 import '../portal.css'
 import { Brand } from './Navbar'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { UserRound } from 'lucide-react'
-import { supabase, supabaseConfigured } from '../lib/supabase'
+import { getSupabase, supabaseConfigured } from '../lib/supabase'
 import StaffDashboard from './StaffDashboard'
+import { animateChange } from '../lib/navigation'
 
 const statusLabels = {
   pending: 'Čeká na potvrzení',
@@ -61,9 +62,21 @@ async function fetchAllRows(buildQuery, pageSize = 500) {
 }
 
 export default function AccountPage() {
+  const [supabase] = useState(getSupabase)
   const [session, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState('login')
+  const [readyFor, setReadyFor] = useState(null)
+  const dashboardRequest = useRef(0)
+  const bookingOpened = useRef(false)
+  const ready = Boolean(readyFor && readyFor === session?.user?.id)
+  function switchMode(next) {
+    animateChange('form', () => {
+      setMode(next)
+      setError('')
+      setMessage('')
+    })
+  }
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -90,7 +103,9 @@ export default function AccountPage() {
       setLoading(false)
       return
     }
+    let active = true
     supabase.auth.getSession().then(({ data }) => {
+      if (!active) return
       setSession(data.session)
       const callbackParams = new URLSearchParams(window.location.hash.slice(1))
       const callbackError = callbackParams.get('error_description')
@@ -99,7 +114,7 @@ export default function AccountPage() {
       } else if (callbackParams.has('access_token') || callbackParams.get('type') === 'signup') {
         setMessage('E-mailová adresa byla potvrzena. Váš účet je připravený.')
       }
-      if (window.location.hash) {
+      if (callbackError || callbackParams.has('access_token') || callbackParams.has('type')) {
         window.history.replaceState({}, document.title, window.location.pathname + window.location.search)
       }
       setLoading(false)
@@ -108,15 +123,18 @@ export default function AccountPage() {
       setSession(nextSession)
       setLoading(false)
     })
-    return () => listener.subscription.unsubscribe()
+    return () => {
+      active = false
+      listener.subscription.unsubscribe()
+    }
   }, [])
 
   useEffect(() => {
-    if (!session?.user || !profile || loading) return undefined
+    if (!ready || !profile || bookingOpened.current) return
     if (new URLSearchParams(window.location.search).get('rezervace') !== '1' || profile.role !== 'customer') return undefined
-    const timer = window.setTimeout(() => document.getElementById(vehicles.length ? 'rezervace' : 'garaz')?.scrollIntoView({ block: 'start' }), 120)
-    return () => window.clearTimeout(timer)
-  }, [session, profile, loading, vehicles.length])
+    bookingOpened.current = true
+    document.getElementById(vehicles.length ? 'rezervace' : 'garaz')?.scrollIntoView({ block: 'start' })
+  }, [ready, profile, vehicles.length])
 
   useEffect(() => {
     if (!session?.user || !['admin','employee'].includes(profile?.role)) return undefined
@@ -130,20 +148,25 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!session?.user) {
+      bookingOpened.current = false
+      setReadyFor(null)
       setProfile(null)
       setVehicles([])
       setBookings([])
       return
     }
     loadDashboard()
-  }, [session])
+    return () => { dashboardRequest.current++ }
+  }, [session?.user?.id])
 
   async function loadDashboard() {
+    const request = ++dashboardRequest.current
     setLoading(true)
     setError('')
     const userId = session.user.id
     const { data: profileData, error: profileError } = await supabase
       .from('profiles').select('id, full_name, phone, role').eq('id', userId).single()
+    if (request !== dashboardRequest.current) return
     if (profileError) setError(getFriendlyError(profileError, 'profile'))
     setProfile(profileData)
 
@@ -151,6 +174,7 @@ export default function AccountPage() {
       fetchAllRows(() => supabase.from('vehicles').select('*').order('created_at', { ascending: false }).order('id', { ascending: true })),
       supabase.from('service_catalog').select('id, name, estimated_minutes, buffer_minutes').eq('active', true).order('sort_order'),
     ])
+    if (request !== dashboardRequest.current) return
     if (vehicleError) setError(getFriendlyError(vehicleError, 'vehicles'))
     if (serviceError) setError(getFriendlyError(serviceError, 'services'))
     setVehicles(vehicleData || [])
@@ -164,21 +188,25 @@ export default function AccountPage() {
       if (!staff) query = query.eq('customer_id', userId)
       return query
     })
+    if (request !== dashboardRequest.current) return
     if (bookingError) setError(getFriendlyError(bookingError, 'booking'))
     setBookings(bookingData || [])
 
     const ids = (bookingData || []).map(item => item.id)
     if (ids.length) {
       const { data: updateData } = await supabase.from('job_updates').select('*').in('booking_id', ids).order('created_at', { ascending: false })
+      if (request !== dashboardRequest.current) return
       setUpdates(updateData || [])
     } else setUpdates([])
 
     if (staff) {
       const { data: people, error: peopleError } = await fetchAllRows(() => supabase.from('profiles').select('id, full_name, phone, email, role, created_at').order('created_at', { ascending: false }).order('id', { ascending: true }))
+      if (request !== dashboardRequest.current) return
       if (peopleError) setError(getFriendlyError(peopleError, 'profile'))
       setTeam(people || [])
       setCustomers(Object.fromEntries((people || []).map(person => [person.id, person])))
     } else { setTeam([]); setCustomers({}) }
+    setReadyFor(userId)
     setLoading(false)
   }
 
@@ -308,7 +336,7 @@ export default function AccountPage() {
 
   async function signOut() {
     await supabase.auth.signOut({ scope: 'local' })
-    window.location.href = '/'
+    window.dispatchEvent(new Event('ag:home'))
   }
 
   const staff = ['admin', 'employee'].includes(profile?.role)
@@ -336,8 +364,6 @@ export default function AccountPage() {
     </main>
   )
 
-  if (loading && !session) return <main className="account-shell"><div className="account-loading">Načítání účtu…</div></main>
-
   if (!session) return (
     <main className="account-shell auth-scene">
       <div className="auth-photo" aria-hidden="true">
@@ -353,7 +379,11 @@ export default function AccountPage() {
           <p className="auth-title">Zákaznická zóna<span>.</span></p>
           <p>Rezervujte si termín a sledujte průběh zakázky.</p>
         </div>
-        <section className="account-card">
+        {loading ? (
+          <div className="account-card account-pending" role="status" aria-label="Načítání účtu">
+            <div className="route-progress" />
+          </div>
+        ) : <section className="account-card">
           <div className="account-card-heading" key={mode}>
             <span className="eyebrow"><i />{mode === 'register' ? 'Nový účet' : mode === 'reset' ? 'Obnova přístupu' : 'Vítejte zpět'}</span>
             <h1>{mode === 'register' ? 'Registrace' : mode === 'reset' ? 'Obnovit heslo' : 'Přihlášení'}<span>.</span></h1>
@@ -363,24 +393,25 @@ export default function AccountPage() {
             {mode === 'register' && <label>Jméno a příjmení<input name="full_name" autoComplete="name" placeholder="Vaše jméno" required /></label>}
             <label>E-mail<input type="email" name="email" autoComplete="email" placeholder="vas@email.cz" required /></label>
             {mode !== 'reset' && <label>Heslo<input type="password" name="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} placeholder="Minimálně 8 znaků" minLength={8} required /></label>}
-            {mode === 'login' && <button className="account-text-button" type="button" onClick={() => { setMode('reset'); setError(''); setMessage('') }}>Zapomenuté heslo?</button>}
+            {mode === 'login' && <button className="account-text-button" type="button" onClick={() => switchMode('reset')}>Zapomenuté heslo?</button>}
             {error && <p className="account-alert account-error">{error}</p>}
             {message && <p className="account-alert account-success">{message}</p>}
             <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Chvíli strpení…' : mode === 'register' ? 'Vytvořit účet' : mode === 'reset' ? 'Odeslat odkaz' : 'Přihlásit se'}</button>
           </form>
           <div className="account-switch">
-            {mode === 'login' && <>Ještě nemáte účet? <button onClick={() => { setMode('register'); setError(''); setMessage('') }}>Zaregistrovat se</button></>}
-            {mode === 'register' && <>Už účet máte? <button onClick={() => { setMode('login'); setError(''); setMessage('') }}>Přihlásit se</button></>}
-            {mode === 'reset' && <button onClick={() => { setMode('login'); setError(''); setMessage('') }}>Zpět na přihlášení</button>}
+            {mode === 'login' && <>Ještě nemáte účet? <button onClick={() => switchMode('register')}>Zaregistrovat se</button></>}
+            {mode === 'register' && <>Už účet máte? <button onClick={() => switchMode('login')}>Přihlásit se</button></>}
+            {mode === 'reset' && <button onClick={() => switchMode('login')}>Zpět na přihlášení</button>}
           </div>
           <p className="account-legal">Pokračováním souhlasíte se zpracováním údajů nezbytných pro vedení zákaznického účtu.</p>
-        </section>
+        </section>}
       </div>
     </main>
   )
 
   return (
     <main className="account-dashboard">
+      {loading && ready && <div className="route-progress" aria-label="Aktualizace přehledu" role="status" />}
       <header className="account-topbar">
         <Brand href="/" />
         <div className="account-top-actions">
@@ -391,7 +422,7 @@ export default function AccountPage() {
       <div className="account-content">
         <div className="account-welcome">
           <div><span className="account-kicker"><i /> {staff ? 'SPRÁVA PROVOZU' : 'ZÁKAZNICKÝ ÚČET'}</span><h1>{staff ? 'Přehled zakázek.' : <>Váš vůz.<br /><em>Aktuální stav.</em></>}</h1></div>
-          {staff ? <p>Přehled přijatých žádostí a aktuální práce.</p> : !loading && (
+          {staff ? <p>Přehled přijatých žádostí a aktuální práce.</p> : ready && (
             <a className="button-primary" onClick={() => { if (!vehicles.length) setShowVehicleForm(true) }} href={vehicles.length ? '#rezervace' : '#garaz'}>
               {vehicles.length ? 'Rezervovat termín' : 'Přidat první vozidlo'}
             </a>
@@ -399,7 +430,7 @@ export default function AccountPage() {
         </div>
         {error && <p className="account-alert account-error">{error}</p>}
         {message && <p className="account-alert account-success">{message}</p>}
-        {loading ? <div className="account-loading">Načítání přehledu…</div> : staff ? (
+        {!ready ? <div className="account-loading">Načítání přehledu…</div> : staff ? (
           <StaffDashboard profile={profile} bookings={bookings} vehicles={vehicles} services={services}
             customers={customers} team={team} updates={updates} busy={busy} onStatusChange={changeJobStatus}
             onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRefresh={loadDashboard} onRoleChange={setUserRole} />
