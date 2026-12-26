@@ -2,16 +2,13 @@
 .account-shell,.account-dashboard{min-height:100vh;background:var(--panel);color:var(--pearl)}
 .account-shell{padding:28px max(24px,calc((100% - 1240px)/2)) 70px}
 .account-back{display:inline-flex;align-items:center;gap:9px;color:#aeb3b5;font-size:12px;font-weight:700;letter-spacing:.06em}
-.account-auth-layout{width:min(1080px,100%);min-height:calc(100vh - 120px);margin:45px auto 0;display:grid;grid-template-columns:1fr .86fr;align-items:center;gap:clamp(50px,9vw,130px)}
-.account-intro{padding:35px 0}
 .account-kicker{display:inline-flex;align-items:center;gap:10px;color:#aeb4b5;font-size:12px;font-weight:800;letter-spacing:.2em}
 .account-kicker i{width:22px;height:1px;background:var(--rosso)}
-.account-intro h1,.account-welcome h1{margin:26px 0 18px;font-size:clamp(48px,6vw,76px);line-height:.99;letter-spacing:normal;font-weight:850}
-.account-intro h1 em,.account-welcome h1 em{color:#999fa2;font-style:normal}
+.account-welcome h1{margin:26px 0 18px;font-size:clamp(48px,6vw,76px);line-height:.99;letter-spacing:normal;font-weight:850}
+.account-welcome h1 em{color:#999fa2;font-style:normal}
 .account-intro>p,.account-welcome>p{max-width:430px;color:#aeb4b5;font-size:14px;line-height:1.9}
 .account-card{padding:clamp(28px,4vw,48px);border:1px solid #ffffff1a;border-radius:16px;background:var(--panel);box-shadow:0 28px 90px #0006}
 .account-card-heading>span,.account-section-title>div>span{color:#a4aaac;font-size:12px;font-weight:800;letter-spacing:.2em}
-.account-card-heading h2{margin:12px 0 8px;font-size:30px;letter-spacing:normal}
 .account-card-heading p{margin:0;color:#9fa5a7;font-size:12px;line-height:1.8}
 .account-form{display:flex;flex-direction:column;gap:17px;margin-top:28px}
 .account-form label,.account-booking-form label{display:flex;flex-direction:column;gap:8px;color:#c7cbca;font-size:12px;font-weight:800;letter-spacing:.07em}
@@ -192,9 +189,7 @@
   background: rgba(212,0,0,.08);
   transform: translateX(-2px);
 }
-.account-auth-layout { position: relative; }
 .account-intro { animation: portalRise .7s cubic-bezier(.2,.7,.2,1) both; }
-.account-intro h1 { max-width: 590px; }
 .account-card {
   position: relative;
   overflow: hidden;
@@ -211,7 +206,6 @@
   background:var(--panel);
   opacity: .8;
 }
-.account-card-heading h2 { font-size: clamp(28px,3vw,34px); }
 .account-form { gap: 19px; }
 .account-form label { gap: 9px; color: #d0d4d1; font-size:12px; }
 .account-form input,.account-inline-form input,.account-inline-form select,
@@ -341,8 +335,6 @@
 .staff-booking-controls select { min-height: 46px; }
 @media(max-width:760px) {
   .account-shell { padding: 18px 20px 48px; }
-  .account-auth-layout { margin-top: 22px; }
-  .account-intro h1 { font-size: clamp(42px,12vw,54px); }
   .account-content { width: min(100% - 32px,1120px); padding: 34px 0 72px; }
   .account-topbar { padding-inline: 18px; }
   .account-welcome { margin-bottom: 28px; }
@@ -595,20 +587,19 @@
 .booking-status-dot.is-complete { box-shadow: none; }
 
 /* Carry the studio identity into the portal. */
-.account-shell,.account-dashboard { background:var(--carbon) var(--weave) }
-.account-intro .brand,.account-card .brand { margin:22px 0 }
-.account-intro h1,.account-welcome h1,.account-shell > .account-card h1 { font:400 clamp(38px,5vw,72px)/1.28 var(--display); text-transform:uppercase; letter-spacing:.015em }
+.account-shell,.account-dashboard { background:var(--carbon-surface) }
+.account-card .brand { margin:22px 0 }
+.account-welcome h1,.account-shell > .account-card h1 { font:400 clamp(38px,5vw,72px)/1.28 var(--display); text-transform:uppercase; letter-spacing:.015em }
 .account-shell > .account-card { max-width:800px; margin:10vh auto }
 .account-shell > .account-card p { margin-top:24px }
 .account-section-title > div:first-child::before { content:''; display:block; margin-bottom:12px; background:var(--tread); height:12px; width:60px; opacity:.6 }
 :is(.account-shell,.account-dashboard) :is(input,textarea,select,button,.account-back) { border-radius:4px }
 
-.account-auth-layout { margin-top:16px; min-height:calc(100svh - 120px) }
 .account-auth-layout .account-card { padding:clamp(22px,3vw,40px) }
 .account-form { gap:14px; margin-top:20px }
 .account-switch { padding-top:10px; margin-top:14px; font-size:14px }
 .account-text-button { margin-block:-8px }
-.account-card-heading h2,.account-section-title h2 { font-weight:800; letter-spacing:normal }
+.account-section-title h2 { font-weight:800; letter-spacing:normal }
 .account-legal,.account-hint { color:#abb0b3 }
 .account-prerequisite { display:inline-flex; gap:8px; align-items:center; min-height:44px; margin-bottom:16px; font-size:15px; text-decoration:underline }
 .account-welcome { align-items:center; flex-wrap:wrap; margin-bottom:22px }
@@ -634,10 +625,6 @@
 .account-booking-form label,.staff-booking-main,.staff-metrics-grid article { min-width:0 }
 .account-inline-form .account-submit { grid-column:1/-1 }
 @media (max-width:900px) {
-  .account-auth-layout { grid-template-columns:minmax(0,1fr); max-width:540px; gap:24px; align-content:start }
-  .account-intro { order:2; padding:0 }
-  .account-intro h1 { margin-top:12px }
-  .account-intro .brand { display:none }
   .account-inline-form { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 @media (max-width:760px) {
@@ -654,7 +641,77 @@
 }
 @media (max-height:750px) {
   .account-shell { padding-block:12px 24px }
-  .account-auth-layout { margin-top:6px }
   .account-auth-layout .account-card { padding-block:18px }
   .account-form { gap:10px; margin-top:12px }
+}
+
+/* The studio wall carries the heading, with the taillight below it. */
+.account-shell.auth-scene {
+  display:flex; flex-direction:column; padding:0;
+  min-height:100svh; background:var(--carbon-surface);
+}
+.auth-photo {
+  position:absolute; inset:0; z-index:-1; overflow:hidden;
+  mask-image:linear-gradient(90deg,black 37%,transparent 86%);
+}
+.auth-photo img {
+  width:100%; height:100%; object-fit:cover; object-position:31% center;
+  mask-image:linear-gradient(#0006,#0003 32%,#000 54%);
+  animation:develop .65s var(--ease);
+}
+.auth-header {
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:var(--bar); border-bottom:1px solid var(--line);
+}
+.auth-header .account-back { color:var(--pearl); padding-inline:18px }
+.account-auth-layout {
+  flex:1; display:grid; grid-template-columns:1fr clamp(390px,35vw,510px);
+  align-items:center; gap:5vw; padding-block:clamp(32px,5vh,80px);
+}
+.account-intro { align-self:start; padding-top:clamp(32px,7vh,108px); text-shadow:0 2px 12px #000 }
+.account-intro .auth-title,.account-card-heading h1 {
+  font:400 clamp(44px,4.7vw,86px)/1.2 var(--display);
+  text-transform:uppercase; letter-spacing:.012em;
+  color:var(--pearl); margin:24px 0 14px; max-width:none;
+}
+.auth-title span,.account-card-heading h1 span { color:var(--rosso) }
+.account-intro p:last-child { color:#dededb; font-size:clamp(16px,1.15vw,19px); max-width:30em }
+.auth-scene .account-card {
+  background:var(--carbon-2); border-color:#ffffff30;
+  box-shadow:0 24px 64px #0008,inset 0 1px #ffffff0a;
+}
+.auth-scene .account-card::before { display:none }
+.account-card-heading { animation:portalSoftIn .32s var(--ease) both }
+.account-card-heading h1 { font-size:clamp(36px,3vw,52px); margin:18px 0 0 }
+.account-card-heading p { margin-top:12px; font-size:14px }
+.auth-scene .account-form { margin-top:24px }
+.auth-scene .account-switch button { text-decoration:underline; text-underline-offset:5px; text-decoration-color:var(--rosso) }
+.auth-scene .account-legal { margin-top:10px }
+@media (min-width:901px) and (max-height:800px) {
+  .auth-header { min-height:66px }
+  .account-auth-layout { padding-block:18px }
+  .account-intro { padding-top:32px }
+  .auth-scene .account-form { margin-top:16px }
+}
+@media (max-width:900px) {
+  .auth-header { min-height:64px; border:none }
+  .auth-header .account-back { padding-inline:12px; background:#0b0c0daf }
+  .auth-photo {
+    height:clamp(210px,34svh,356px);
+    mask-image:linear-gradient(black 74%,transparent);
+  }
+  .auth-photo img { object-position:28% 64%; mask-image:linear-gradient(#0006,black 45%) }
+  .account-intro { display:none }
+  .account-auth-layout {
+    display:block; max-width:500px; padding:clamp(80px,19svh,215px) 0 16px;
+  }
+  .auth-scene .account-card { padding:clamp(20px,5vw,32px) }
+  .auth-scene .account-form { margin-top:18px; gap:12px }
+  .auth-scene .account-switch { margin-top:10px }
+}
+@media (max-width:900px) and (max-height:740px) {
+  .account-auth-layout { padding-top:clamp(0px,calc(45svh - 220px),105px) }
+  .auth-photo { height:clamp(140px,calc(56svh - 172px),245px) }
+  .auth-scene .account-form { margin-top:16px }
+  .auth-scene .account-card { padding-block:18px }
 }

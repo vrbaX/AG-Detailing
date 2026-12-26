@@ -16,10 +16,10 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 
 ## Texture is part of the design
 
-- Alternate adjacent backgrounds. Use the subtle carbon-fiber twill (`public/images/carbon.svg`) on pricing, contact and portal backdrops. Keep services, FAQ, navigation and reading panels clean and solid. Avoid noise and film grain.
+- Alternate adjacent backgrounds. Use the fine carbon-fiber twill (`public/images/carbon.svg`) with soft directional shading on pricing and portal backdrops. Keep panels and navigation crisp. Anchor standalone headings with subtle material details or photography. Avoid noise and film grain.
 - Keep copy concise. Remove repeated headings, claims and instructions. Leave breathing room around titles, Czech accents and button labels. Use plain text actions and keep the account icon as the only pictogram.
 - Use tightly cropped automotive imagery with directional light. Leather stitching, foam, water beads and polished paint should carry the texture. Keep the text area quiet.
-- Prefer solid fills. Remove decorative gradients, glows and glass layers. A short photo mask is appropriate where needed for readability or a seamless crop.
+- Prefer solid fills. Remove decorative gradients, glows and glass layers. Use shading to model woven fibers and masks to blend the reservation and account photos into their sections. Keep bright reflections clear of text and form fields. Check mobile crops separately.
 - Use local optimized WebP images. Keep illustrative artwork separate from claims about completed customer work.
 
 ## Slight, vivid motion everywhere

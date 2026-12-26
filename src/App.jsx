@@ -172,15 +172,17 @@ function LandingPage() {
         </div>
       </section>
 
-      <section id="kontakt" className="block-section contrast">
+      <section id="kontakt" className="reservation">
+        <div className="reservation-photo" aria-hidden="true">
+          <img className="reveal" src="/images/polish.webp" loading="lazy" alt="" />
+        </div>
         <div className="wrap contact-layout">
           <div className="contact-copy reveal">
             <SectionHeading eyebrow="Stříbro a okolí" title="Domluvte si termín" />
-            <p>Přijímáme vozy po předchozí domluvě. V účtu vyberte vůz, službu a čas přistavení. Termín vám potvrdíme.</p>
+            <p>V účtu vyberte vůz, službu a čas přistavení. Termín vám potvrdíme po ověření dostupnosti.</p>
             <a href="/ucet?rezervace=1" className="button-primary">Rezervovat termín</a>
             <small>Registrace je zdarma.</small>
           </div>
-          <img className="reveal" src="/images/polish.webp" loading="lazy" alt="Strojní leštění černého laku" />
         </div>
       </section>
 

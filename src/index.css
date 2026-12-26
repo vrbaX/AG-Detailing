@@ -16,6 +16,8 @@
   --display:Anton, Impact, sans-serif;
   --ease:cubic-bezier(.2,.72,.24,1);
   --weave:url(/images/carbon.svg);
+  --carbon-surface:radial-gradient(ellipse at 18% 0%, #68717b1c, transparent 58%),
+    linear-gradient(118deg, #06070885, #11131540 32%, #0a0b0d99 66%, #11131540), var(--weave) var(--carbon);
   --tread:url(/images/tread.svg);
   --bar:82px;
   font-family:'Manrope Variable',sans-serif;
@@ -121,14 +123,14 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .service h3,.price-calculator h3 { font-size:clamp(24px,2vw,34px); letter-spacing:.015em; margin:30px 0 14px }
 .service p { font-size:15px; margin-bottom:20px }
 .service .text-link { margin-top:auto; align-self:flex-start }
-.contrast { background:var(--carbon-2) var(--weave); border-block:1px solid var(--line) }
-.pricing-layout,.faq-layout,.contact-layout { display:grid; grid-template-columns:1fr 1fr; gap:8vw; align-items:start }
+.contrast { background:var(--carbon-surface); border-block:1px solid var(--line); box-shadow:inset 0 14px 40px #0003 }
+.pricing-layout,.faq-layout { display:grid; grid-template-columns:1fr 1fr; gap:8vw; align-items:start }
 .section-heading + p { max-width:480px; margin:22px 0 32px }
 .prices,.faq-list { border-top:1px solid var(--line) }
 .price-row,.faq-item button { display:flex; gap:14px; justify-content:space-between; align-items:center; padding:24px 0; font-weight:700 }
 .price-row,.faq-item { border-bottom:1px solid var(--line) }
 .price-row strong { white-space:nowrap; font-size:18px }
-.price-calculator { background:var(--carbon); padding:clamp(24px,3vw,48px); border:1px solid var(--line); border-radius:5px }
+.price-calculator { background:var(--carbon-2); box-shadow:0 12px 40px #0005,inset 0 1px #ffffff0a; padding:clamp(24px,3vw,48px); border:1px solid var(--line); border-radius:5px }
 .price-calculator h3 { margin:0 0 26px; font-size:34px }
 .price-calculator-controls { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:22px 0 26px }
 .price-calculator-controls label:first-child { grid-column:1/-1 }
@@ -140,13 +142,40 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .price-calculator-result strong { display:block; white-space:nowrap; font-size:35px; animation:rise .35s var(--ease) }
 .price-calculator-footnote,.contact-copy small { display:block; font-size:12px; color:var(--muted); line-height:1.65 }
 .price-calculator-footnote,.contact-copy small { margin-top:18px }
-.faq-layout { grid-template-columns:2fr 3fr }
+.faq-layout { grid-template-columns:2fr 3fr; position:relative; isolation:isolate }
+.faq-layout::before {
+  content:""; position:absolute; z-index:-1; inset:0 55% 0 0;
+  background:url(/images/service-3.webp) center / cover;
+  mask-image:radial-gradient(ellipse closest-side, #000, transparent);
+  opacity:.22; pointer-events:none;
+}
 .faq-item button { width:100%; text-align:left; font-size:18px }
 .faq-item button span:last-child { color:#bfc2c4; font-size:25px; line-height:1; transition:color .2s }
 .faq-item button:hover span:last-child,.faq-item.is-open button span:last-child { color:var(--pearl) }
 .faq-item p { padding:0 32px 24px 0; animation:rise .3s var(--ease) }
-.contact-layout { align-items:center; gap:4vw }
-.contact-layout img { width:100%; height:100%; min-height:360px; object-fit:cover; object-position:80%; border-radius:4px }
+/* Keep light reflections away from the copy as the crop changes. */
+.reservation {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:#08090b; border-block:1px solid var(--line);
+}
+.reservation::before {
+  content:""; position:absolute; inset:0; z-index:-2;
+  background:var(--carbon-surface); opacity:.52;
+  mask-image:linear-gradient(100deg, #000, transparent 70%);
+}
+.reservation-photo {
+  position:absolute; z-index:-1; inset:0 0 0 19%;
+  mask-image:linear-gradient(90deg, transparent 4%, #000 48%);
+}
+.reservation-photo img {
+  width:100%; height:100%; object-fit:cover; object-position:76% 49%;
+}
+.contact-layout { display:flex; align-items:center; min-height:clamp(470px,32vw,680px); padding-block:68px }
+.contact-copy { max-width:52% }
+.contact-copy p { color:#d5d5d3; font-size:clamp(16px,1.14vw,19px); max-width:27em; text-wrap:pretty }
+.contact-copy small { color:#b5b7b9 }
+.reservation .is-visible { animation-name:develop }
+.reservation .contact-copy.is-visible { animation-name:rise }
 
 .site-footer { padding-block:40px }
 .site-footer small { color:var(--muted) }
@@ -188,6 +217,11 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
   .section-heading h2 { font-size:40px }
   .faq-item button { font-size:16px }
 }
+@media (min-width:761px) and (max-width:1150px) {
+  .reservation-photo {
+    mask-image:linear-gradient(90deg, transparent 20%, #0002 37%, #000 57%);
+  }
+}
 @media (max-width:760px) {
   .hero-inner { min-height:0; padding:42px 0 calc(65vw + 60px) }
   .hero-art { inset:auto 0 0; height:calc(65vw + 96px); mask-image:linear-gradient(to bottom,transparent,#000 23%,#000 76%,#0003); mask-composite:add }
@@ -197,10 +231,20 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
   .hero-copy { width:100% }
   .hero-actions a { padding-inline:18px; font-size:11px }
   .slide-controls { bottom:16px }
-  .pricing-layout,.faq-layout,.contact-layout { grid-template-columns:1fr; gap:38px }
+  .pricing-layout,.faq-layout { grid-template-columns:1fr; gap:38px }
+  .faq-layout::before { inset:0 0 auto; height:195px; opacity:.17 }
   .price-calculator select { font-size:16px }
   .price-calculator-result { flex-direction:row; align-items:center }
-  .contact-layout img { min-height:0; aspect-ratio:1.55; height:auto }
+  .contact-layout { min-height:0; padding-block:50px clamp(200px,55vw,350px) }
+  .contact-copy { max-width:100% }
+  .contact-copy p { margin:16px 0 22px }
+  .contact-copy small { color:#ccc; text-shadow:0 1px 5px #000 }
+  .reservation::before { mask-image:linear-gradient(#000,transparent 90%) }
+  .reservation-photo {
+    inset:auto 0 0; height:clamp(270px,72vw,440px);
+    mask-image:linear-gradient(transparent 8%,#0007 27%,#000 46%);
+  }
+  .reservation-photo img { object-position:88% 48% }
   .block-section { padding-block:56px }
   .section-top { margin-bottom:26px }
   .section-top::after { display:none }

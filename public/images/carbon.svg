@@ -1,17 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-  <!-- Two-over-two twill. Each tow has three fine filaments. -->
-  <path fill="#141619" d="M0 0h24v24H0z"/>
-  <g stroke="#191c1f">
-    <path d="M0 1h24M0 3h24M0 5h24M0 7h24M0 9h24M0 11h24M0 13h24M0 15h24M0 17h24M0 19h24M0 21h24M0 23h24"/>
-  </g>
-  <g id="tow" opacity=".8">
-    <path fill="#1c1f22" d="M0 0h6v12H0z"/>
-    <path stroke="#222529" d="M1 1v10M3 1v10M5 1v10"/>
-    <path stroke="#272a2e" d="M1 3v5M3 3v5M5 3v5"/>
-    <path stroke="#101214" d="M0 11.5h6"/>
-  </g>
-  <use href="#tow" x="6" y="6"/>
-  <use href="#tow" x="12" y="12"/>
-  <use href="#tow" x="18" y="18"/>
-  <use href="#tow" x="18" y="-6"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- Staggered bundles of four filaments, shaded where they cross. -->
+  <defs>
+    <linearGradient id="warp" x2="0" y2="1">
+      <stop stop-color="#0b0c0e"/>
+      <stop offset=".18" stop-color="#16181a"/>
+      <stop offset=".52" stop-color="#212427"/>
+      <stop offset=".86" stop-color="#17191c"/>
+      <stop offset="1" stop-color="#0c0d0f"/>
+    </linearGradient>
+    <g id="bundle">
+      <path fill="url(#warp)" d="M0 0h4v8H0z"/>
+      <path stroke="#040506" stroke-width=".45" opacity=".45" d="M.2 0v8M1.2 0v8M2.2 0v8M3.2 0v8"/>
+    </g>
+    <g id="row">
+      <use href="#bundle"/>
+      <use href="#bundle" x="4" y="4"/>
+      <use href="#bundle" x="8" y="8"/>
+      <use href="#bundle" x="12" y="12"/>
+      <use href="#bundle" x="12" y="-4"/>
+    </g>
+  </defs>
+  <path fill="#101214" d="M0 0h16v16H0z"/>
+  <use href="#row" transform="matrix(0 1 1 0 8 0)" opacity=".42"/>
+  <use href="#row" transform="matrix(0 1 1 0 -8 0)" opacity=".42"/>
+  <use href="#row"/>
 </svg>

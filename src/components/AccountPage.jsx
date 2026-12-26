@@ -339,20 +339,25 @@ export default function AccountPage() {
   if (loading && !session) return <main className="account-shell"><div className="account-loading">Načítání účtu…</div></main>
 
   if (!session) return (
-    <main className="account-shell">
-      <a className="account-back" href="/">Zpět na web</a>
-      <div className="account-auth-layout">
-        <section className="account-intro">
-          <span className="account-kicker"><i /> ZÁKAZNICKÁ ZÓNA</span>
-          <Brand href="/" />
-          <h1>Péče o vůz.<br /><em>Pod kontrolou.</em></h1>
+    <main className="account-shell auth-scene">
+      <div className="auth-photo" aria-hidden="true">
+        <img src="/images/garage.webp" alt="" fetchPriority="high" />
+      </div>
+      <header className="auth-header wrap">
+        <Brand href="/" />
+        <a className="account-back" href="/">Zpět na web</a>
+      </header>
+      <div className="account-auth-layout wrap">
+        <div className="account-intro">
+          <span className="eyebrow"><i />AG Detailing · Stříbro</span>
+          <p className="auth-title">Zákaznická zóna<span>.</span></p>
           <p>Rezervujte si termín a sledujte průběh zakázky.</p>
-        </section>
+        </div>
         <section className="account-card">
-          <div className="account-card-heading">
-            <span>{mode === 'register' ? 'NOVÝ ÚČET' : mode === 'reset' ? 'OBNOVA PŘÍSTUPU' : 'VÍTEJTE ZPĚT'}</span>
-            <h2>{mode === 'register' ? 'Vytvořit účet' : mode === 'reset' ? 'Obnovit heslo' : 'Přihlášení'}</h2>
-            <p>{mode === 'register' ? 'Registrace je zdarma.' : mode === 'reset' ? 'Pošleme vám odkaz pro nastavení nového hesla.' : 'Zákaznický účet AG Detailing.'}</p>
+          <div className="account-card-heading" key={mode}>
+            <span className="eyebrow"><i />{mode === 'register' ? 'Nový účet' : mode === 'reset' ? 'Obnova přístupu' : 'Vítejte zpět'}</span>
+            <h1>{mode === 'register' ? 'Registrace' : mode === 'reset' ? 'Obnovit heslo' : 'Přihlášení'}<span>.</span></h1>
+            {mode === 'reset' && <p>Pošleme vám odkaz pro nastavení nového hesla.</p>}
           </div>
           <form className="account-form" onSubmit={handleAuth}>
             {mode === 'register' && <label>Jméno a příjmení<input name="full_name" autoComplete="name" placeholder="Vaše jméno" required /></label>}
