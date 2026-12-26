@@ -16,7 +16,8 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 
 ## Texture is part of the design
 
-- Give each major surface a tactile detail. Use fine film grain (`public/images/grain.png`) on carbon, diagonal tire-tread hatching on dividers and crisp, machined edges on panels.
+- Alternate adjacent backgrounds. Use the subtle carbon-fiber twill (`public/images/carbon.svg`) on pricing, contact and portal backdrops. Keep services, FAQ, navigation and reading panels clean and solid. Avoid noise and film grain.
+- Keep copy concise. Remove repeated headings, claims and instructions. Leave breathing room around titles, Czech accents and button labels. Use plain text actions and keep the account icon as the only pictogram.
 - Use tightly cropped automotive imagery with directional light. Leather stitching, foam, water beads and polished paint should carry the texture. Keep the text area quiet.
 - Prefer solid fills. Remove decorative gradients, glows and glass layers. A short photo mask is appropriate where needed for readability or a seamless crop.
 - Use local optimized WebP images. Keep illustrative artwork separate from claims about completed customer work.
@@ -24,7 +25,7 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 ## Slight, vivid motion everywhere
 
 - Give every section a restrained entrance and every interactive control visible feedback. Cover navigation, service images, buttons, forms, price updates, FAQ answers and portal states.
-- Use 160–260 ms for hover, focus and press feedback. Move an arrow 2–4 px, draw a red underline or change the border. Use 400–650 ms for section reveals, with small staggered offsets, and a gentle zoom on photography.
+- Use 160–260 ms for hover, focus and press feedback. Lift a button 2 px, draw a red underline or change the border. Use 400–650 ms for section reveals, with small staggered offsets, and a gentle zoom on photography.
 - Favor opacity and transforms. Avoid layout shifts, distracting loops, flashing, forced autoplay and movement that implies a static panel is clickable.
 - Respect `prefers-reduced-motion: reduce` throughout. Disable transitions, entrances and smooth scrolling while preserving visible focus and immediate state changes.
 

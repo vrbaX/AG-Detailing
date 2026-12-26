@@ -1,7 +1,7 @@
 import '../portal.css'
 import { Brand } from './Navbar'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, CarFront, Check, Clock3, LogOut, Plus, ShieldCheck, UserRound } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 import { supabase, supabaseConfigured } from '../lib/supabase'
 import StaffDashboard from './StaffDashboard'
 
@@ -327,7 +327,7 @@ export default function AccountPage() {
 
   if (!supabaseConfigured) return (
     <main className="account-shell">
-      <a className="account-back" href="/"><ArrowLeft size={16} /> Zpět na web</a>
+      <a className="account-back" href="/">Zpět na web</a>
       <section className="account-card">
         <Brand href="/" />
         <h1>Přístup k účtu není nastaven</h1>
@@ -340,21 +340,19 @@ export default function AccountPage() {
 
   if (!session) return (
     <main className="account-shell">
-      <a className="account-back" href="/"><ArrowLeft size={16} /> Zpět na web</a>
+      <a className="account-back" href="/">Zpět na web</a>
       <div className="account-auth-layout">
         <section className="account-intro">
           <span className="account-kicker"><i /> ZÁKAZNICKÁ ZÓNA</span>
           <Brand href="/" />
           <h1>Péče o vůz.<br /><em>Pod kontrolou.</em></h1>
-          <p>Na jednom místě najdete termíny, informace o svém voze a průběh práce.</p>
-          <div className="account-feature"><ShieldCheck size={18} /> Soukromý přístup k vašim zakázkám</div>
-          <div className="account-feature"><Clock3 size={18} /> Aktuální stav a předpokládané dokončení</div>
+          <p>Rezervujte si termín a sledujte průběh zakázky.</p>
         </section>
         <section className="account-card">
           <div className="account-card-heading">
             <span>{mode === 'register' ? 'NOVÝ ÚČET' : mode === 'reset' ? 'OBNOVA PŘÍSTUPU' : 'VÍTEJTE ZPĚT'}</span>
             <h2>{mode === 'register' ? 'Vytvořit účet' : mode === 'reset' ? 'Obnovit heslo' : 'Přihlášení'}</h2>
-            <p>{mode === 'register' ? 'Registrace je otevřená všem zákazníkům.' : mode === 'reset' ? 'Pošleme vám odkaz pro nastavení nového hesla.' : 'Přihlaste se ke svému zákaznickému účtu.'}</p>
+            <p>{mode === 'register' ? 'Registrace je zdarma.' : mode === 'reset' ? 'Pošleme vám odkaz pro nastavení nového hesla.' : 'Zákaznický účet AG Detailing.'}</p>
           </div>
           <form className="account-form" onSubmit={handleAuth}>
             {mode === 'register' && <label>Jméno a příjmení<input name="full_name" autoComplete="name" placeholder="Vaše jméno" required /></label>}
@@ -363,7 +361,7 @@ export default function AccountPage() {
             {mode === 'login' && <button className="account-text-button" type="button" onClick={() => { setMode('reset'); setError(''); setMessage('') }}>Zapomenuté heslo?</button>}
             {error && <p className="account-alert account-error">{error}</p>}
             {message && <p className="account-alert account-success">{message}</p>}
-            <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Chvíli strpení…' : mode === 'register' ? 'Vytvořit účet' : mode === 'reset' ? 'Odeslat odkaz' : 'Přihlásit se'} <ArrowUpRight size={16} /></button>
+            <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Chvíli strpení…' : mode === 'register' ? 'Vytvořit účet' : mode === 'reset' ? 'Odeslat odkaz' : 'Přihlásit se'}</button>
           </form>
           <div className="account-switch">
             {mode === 'login' && <>Ještě nemáte účet? <button onClick={() => { setMode('register'); setError(''); setMessage('') }}>Zaregistrovat se</button></>}
@@ -382,7 +380,7 @@ export default function AccountPage() {
         <Brand href="/" />
         <div className="account-top-actions">
           <span><UserRound size={15} /> {profile?.full_name || session.user.email}</span>
-          <button onClick={signOut}><LogOut size={15} /> Odhlásit</button>
+          <button onClick={signOut}>Odhlásit</button>
         </div>
       </header>
       <div className="account-content">
@@ -390,7 +388,7 @@ export default function AccountPage() {
           <div><span className="account-kicker"><i /> {staff ? 'SPRÁVA PROVOZU' : 'ZÁKAZNICKÝ ÚČET'}</span><h1>{staff ? 'Přehled zakázek.' : <>Váš vůz.<br /><em>Aktuální stav.</em></>}</h1></div>
           {staff ? <p>Přehled přijatých žádostí a aktuální práce.</p> : !loading && (
             <a className="button-primary" onClick={() => { if (!vehicles.length) setShowVehicleForm(true) }} href={vehicles.length ? '#rezervace' : '#garaz'}>
-              {vehicles.length ? 'Rezervovat termín' : 'Přidat první vozidlo'} <ArrowUpRight size={18} />
+              {vehicles.length ? 'Rezervovat termín' : 'Přidat první vozidlo'}
             </a>
           )}
         </div>
@@ -403,29 +401,29 @@ export default function AccountPage() {
         ) : (
           <>
             <section className="account-section" id="garaz">
-              <div className="account-section-title"><div><span>GARÁŽ</span><h2>Vaše vozidla</h2></div><button className="account-outline-button" aria-expanded={showVehicleForm} onClick={() => setShowVehicleForm(!showVehicleForm)}><Plus size={15} /> {showVehicleForm ? 'Zavřít formulář' : 'Přidat vozidlo'}</button></div>
+              <div className="account-section-title"><div><span>GARÁŽ</span><h2>Vaše vozidla</h2></div><button className="account-outline-button" aria-expanded={showVehicleForm} onClick={() => setShowVehicleForm(!showVehicleForm)}>{showVehicleForm ? 'Zavřít formulář' : 'Přidat vozidlo'}</button></div>
               {showVehicleForm && <form className="account-inline-form" onSubmit={addVehicle}>
                 <input placeholder="Značka" value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm,make:e.target.value})} required />
                 <input placeholder="Model" value={vehicleForm.model} onChange={e => setVehicleForm({...vehicleForm,model:e.target.value})} required />
                 <select aria-label="Rok výroby" value={vehicleForm.year} onChange={e => setVehicleForm({...vehicleForm,year:e.target.value})}><option value="">Rok výroby</option>{yearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select>
                 <input placeholder="SPZ (volitelné)" value={vehicleForm.registration} onChange={e => setVehicleForm({...vehicleForm,registration:e.target.value})} />
-                <button className="account-submit" disabled={busy}>Uložit vozidlo <Check size={15} /></button>
+                <button className="account-submit" disabled={busy}>Uložit vozidlo</button>
               </form>}
               <div className="account-vehicle-grid">
-                {vehicles.map(vehicle => <article className="account-vehicle" key={vehicle.id}><CarFront size={22} /><div><h3>{vehicle.make} {vehicle.model}</h3><p>{vehicle.year || 'Rok neuveden'} {vehicle.registration ? '· ' + vehicle.registration : ''}</p></div></article>)}
+                {vehicles.map(vehicle => <article className="account-vehicle" key={vehicle.id}><div><h3>{vehicle.make} {vehicle.model}</h3><p>{vehicle.year || 'Rok neuveden'} {vehicle.registration ? '· ' + vehicle.registration : ''}</p></div></article>)}
                 {!vehicles.length && <p className="account-empty">Zatím nemáte přidané vozidlo.</p>}
               </div>
             </section>
             <section className="account-section" id="rezervace">
               <div className="account-section-title"><div><span>REZERVACE</span><h2>Požádat o termín</h2></div></div>
-              {!vehicles.length && <a className="account-prerequisite" onClick={() => setShowVehicleForm(true)} href="#garaz">Nejdřív přidejte vozidlo do garáže <ArrowUpRight size={16} /></a>}
+              {!vehicles.length && <a className="account-prerequisite" onClick={() => setShowVehicleForm(true)} href="#garaz">Nejdřív přidejte vozidlo do garáže</a>}
               <form className="account-booking-form" onSubmit={requestBooking}>
                 <label>Vozidlo<select value={bookingForm.vehicle} onChange={e => setBookingForm({...bookingForm,vehicle:e.target.value})} required><option value="">Vyberte vozidlo</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.make} {v.model}</option>)}</select></label>
                 <label>Služba<select value={bookingForm.service} onChange={e => setBookingForm({...bookingForm,service:e.target.value})} required><option value="">Vyberte službu</option>{services.map(s => <option key={s.id} value={s.id}>{s.name} · {Math.round(s.estimated_minutes / 60 * 10) / 10} h práce</option>)}</select></label>
                 <label>Datum přistavení<input type="date" value={bookingForm.start.slice(0,10)} onChange={e => setBookingForm(current => ({...current,start:e.target.value ? `${e.target.value}T${current.start.slice(11,16) || '09:00'}` : ''}))} min={new Date().toLocaleDateString('en-CA')} required /></label>
                 <label>Čas přistavení<input type="time" value={bookingForm.start.slice(11,16)} min={bookingForm.start.slice(0,10) === new Date().toLocaleDateString('en-CA') ? new Date().toTimeString().slice(0,5) : undefined} onChange={e => setBookingForm(current => ({...current,start:current.start.slice(0,10) ? `${current.start.slice(0,10)}T${e.target.value}` : current.start}))} required /></label>
                 <label>Poznámka<textarea rows="2" placeholder="Doplňující informace k vozu nebo službě" value={bookingForm.note} onChange={e => setBookingForm({...bookingForm,note:e.target.value})} /></label>
-                <button className="account-submit" disabled={busy || !vehicles.length || !services.length}>Odeslat žádost <ArrowUpRight size={16} /></button>
+                <button className="account-submit" disabled={busy || !vehicles.length || !services.length}>Odeslat žádost</button>
                 {!services.length && <p className="account-hint">Služby zatím nejsou v systému nastavené.</p>}
               </form>
             </section>

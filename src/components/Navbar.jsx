@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Menu, UserRound, X } from 'lucide-react'
+import { UserRound } from 'lucide-react'
 
 const navigation = [
   ['top', 'Úvod'], ['sluzby', 'Služby'], ['cena', 'Ceník'], ['faq', 'FAQ'], ['kontakt', 'Kontakt'],
@@ -47,8 +47,8 @@ export default function Navbar() {
         if (event.target.closest('a')) setOpen(false)
       }}>
         <Brand />
-        <button className="menu-toggle" ref={toggle} aria-label="Menu" aria-expanded={open} aria-controls="links" onClick={() => setOpen(!open)}>
-          {open ? <X /> : <Menu />}
+        <button className="menu-toggle" ref={toggle} aria-label={open ? 'Zavřít menu' : 'Menu'} aria-expanded={open} aria-controls="links" onClick={() => setOpen(!open)}>
+          {open ? 'Zavřít' : 'Menu'}
         </button>
         <div id="links" className={open ? 'links open' : 'links'}>
           {navigation.map(([id, label]) => (
@@ -57,7 +57,7 @@ export default function Navbar() {
         </div>
         <div className="nav-actions">
           <a href="/ucet" className="account-link" aria-label="Zákaznický účet"><UserRound size={20} /></a>
-          <a href="/ucet?rezervace=1" className="button-primary">Rezervovat <ArrowUpRight size={17} /></a>
+          <a href="/ucet?rezervace=1" className="button-primary">Rezervovat</a>
         </div>
       </nav>
     </header>
