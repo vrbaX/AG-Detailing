@@ -40,3 +40,7 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 Run `npm install`, `npm run dev` and `npm run build`. Test narrow phones, tablet and desktop. Check keyboard navigation, the mobile menu, carousel, calculator, FAQ, /ucet and /ucet?rezervace=1. Verify reduced motion and that content remains readable without animation.
 
 Follow README.md for Supabase configuration. Keep secrets out of the frontend and Git. Report which authenticated flows could not be tested when no backend is configured.
+
+## Delivery
+
+Always merge completed, tested changes into `main`, push to GitHub and verify the remote branch. Preserve concurrent changes and never force-push to `main`.
