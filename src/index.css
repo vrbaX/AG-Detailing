@@ -38,7 +38,7 @@ button,a,select,input,textarea {
 }
 button:enabled:active, .button-primary:active, .button-secondary:active { transform:scale(.97) }
 .wrap { width:min(87%,1440px); margin-inline:auto }
-.button-primary,.button-secondary,.text-link,.eyebrow {
+.button-primary,.button-secondary,.text-link {
   display:inline-flex; align-items:center; justify-content:center;
   gap:12px; font-size:12px; font-weight:800; letter-spacing:.075em; text-transform:uppercase;
 }
@@ -63,11 +63,18 @@ a svg,button svg { transition:transform .24s var(--ease),color .2s }
   transition:transform .32s var(--ease); pointer-events:none;
 }
 :is(.button-primary,.button-secondary,.account-submit):is(:hover,:focus-visible)::after { transform:none }
-.eyebrow i { transition:transform .28s var(--ease) }
-.eyebrow:hover i { transform:skew(-22deg) translateX(4px) }
 a.text-link { min-height:44px; min-width:44px }
-.eyebrow { letter-spacing:.17em; font-size:11px }
-.eyebrow i { width:5px; height:15px; background:var(--rosso); transform:skew(-22deg); box-shadow:8px 0 var(--rosso),16px 0 var(--rosso); margin:0 19px 0 3px }
+.eyebrow {
+  display:block; width:fit-content; font-size:11px; font-weight:800;
+  line-height:1.6; letter-spacing:.17em; text-transform:uppercase;
+}
+/* Center the slashes on Manrope's accented capitals, relative to the text baseline. */
+.eyebrow::before {
+  content:""; display:inline-block; width:.44em; height:1.2em;
+  vertical-align:-.15em; margin-inline:.26em 2.85em;
+  transform:skew(-22deg); background:var(--rosso);
+  box-shadow:.73em 0 var(--rosso),1.46em 0 var(--rosso);
+}
 .hero h1 span,.section-heading h2 span,.price-calculator h3 span { color:var(--rosso) }
 p { color:#b8bbbe; line-height:1.75; font-size:15px }
 
@@ -85,7 +92,7 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .account-link,.menu-toggle { width:44px; height:44px; justify-content:center }
 .account-link:hover svg { transform:translateY(-2px); color:var(--muted) }
 .nav-actions .button-primary { min-height:44px; padding-inline:19px; font-size:12px }
-.menu-toggle { display:none; font-size:13px; font-weight:800 }
+.menu-toggle { display:none; min-width:48px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.04em }
 
 /* Keep photographic shadows behind the copy, with one feathered edge. */
 .hero { position:relative; isolation:isolate; overflow:hidden; background:#08090a; border-bottom:1px solid var(--line) }
@@ -131,13 +138,20 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 
 /* Services */
 .block-section { padding-block:clamp(72px,6.6vw,112px) }
-.section-top { align-items:flex-end; margin-bottom:36px }
-.section-top::after { content:''; flex:1; height:12px; margin:0 3vw 7px; background:var(--tread); opacity:.6 }
+.section-top { align-items:baseline; margin-bottom:36px }
+.section-top::after { content:''; flex:1; height:12px; margin:0 3vw; background:var(--tread); opacity:.6 }
 .section-top .text-link { order:1; min-height:44px }
 .section-heading h2 { font-size:clamp(46px,4.2vw,76px); }
 .section-heading .eyebrow + h2 { margin-top:24px }
 .services-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(16px,1.7vw,32px) }
 .service { display:flex; flex-direction:column; border-bottom:1px solid var(--line); padding-bottom:22px }
+/* Share image, title, copy and action rows when cards sit side by side. */
+@supports (grid-template-rows:subgrid) {
+  @media (min-width:541px) {
+    .service { display:grid; grid-row:span 4; grid-template-rows:subgrid; row-gap:0 }
+    .service .text-link { justify-self:start }
+  }
+}
 .service:hover { border-color:var(--rosso) }
 .service-photo { position:relative; overflow:hidden; border-radius:4px; background:var(--panel) }
 .service-photo img { width:100%; aspect-ratio:1.34; object-fit:cover; transition:transform .6s var(--ease) }
@@ -154,7 +168,8 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .prices,.faq-list { border-top:1px solid var(--line) }
 .price-row,.faq-item button { display:flex; gap:14px; justify-content:space-between; align-items:center; padding:24px 0; font-weight:700 }
 .price-row,.faq-item { border-bottom:1px solid var(--line) }
-.price-row strong { white-space:nowrap; font-size:18px }
+.price-row { align-items:baseline }
+.price-row strong { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:18px }
 .price-calculator { background:var(--carbon-2); box-shadow:0 12px 40px #0005,inset 0 1px #ffffff0a; padding:clamp(24px,3vw,48px); border:1px solid var(--line); border-radius:5px }
 .price-calculator h3 { margin:0 0 26px; font-size:34px }
 .price-calculator-controls { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin:22px 0 26px }
@@ -163,7 +178,7 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .price-calculator select { font-size:14px; color:var(--pearl); width:100%; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:12px 8px }
 .price-calculator select:is(:hover,:focus) { border-color:var(--rosso) }
 .price-calculator-result { display:flex; align-items:center; justify-content:space-between; gap:15px; border-top:1px solid var(--line); padding-top:22px }
-.price-calculator-result span { font-size:10px; font-weight:800; letter-spacing:.12em }
+.price-calculator-result span { display:block; font-size:10px; font-weight:800; letter-spacing:.12em }
 .price-calculator-result strong { display:block; white-space:nowrap; font-size:35px; animation:quote .32s var(--ease) }
 .price-calculator-footnote,.contact-copy small { display:block; font-size:12px; color:var(--muted); line-height:1.65 }
 .price-calculator-footnote,.contact-copy small { margin-top:18px }
@@ -175,7 +190,15 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
   opacity:.22; pointer-events:none;
 }
 .faq-item button { width:100%; text-align:left; font-size:18px }
-.faq-item button span:last-child { color:#bfc2c4; font-size:25px; line-height:1; transition:transform .32s var(--ease),color .2s }
+.faq-item button span:last-child {
+  display:grid; place-items:center; flex:none; width:1em; height:1em;
+  color:#bfc2c4; transition:transform .32s var(--ease),color .2s;
+}
+.faq-item button span:last-child::before,.faq-item button span:last-child::after {
+  content:""; grid-area:1/1; width:100%; height:2px; background:currentColor;
+}
+.faq-item button span:last-child::after { transform:rotate(90deg); transition:transform .32s var(--ease) }
+.faq-item.is-open button span:last-child::after { transform:rotate(90deg) scaleX(0) }
 .faq-item button:hover span:last-child,.faq-item.is-open button span:last-child { color:var(--pearl) }
 .faq-answer {
   display:grid; grid-template-rows:0fr; opacity:0;
@@ -298,7 +321,7 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
   .brand svg { width:56px }
   .nav-actions { gap:2px }
   .nav-actions .button-primary { font-size:11px; padding-inline:10px; gap:5px; min-height:44px }
-  .menu-toggle { margin-left:5px }
+  .menu-toggle { margin-left:5px; font-size:11px }
   .eyebrow { font-size:10px }
   .hero-actions a { font-size:12px; padding-inline:10px; gap:7px; min-height:48px; letter-spacing:.04em; flex:auto }
   .hero-copy p { font-size:14px; line-height:1.6 }
@@ -363,5 +386,5 @@ main[tabindex="-1"]:focus { outline:none }
 @keyframes arrive { from { opacity:0; transform:translateX(var(--entry,0)) scale(1.012) } }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important }
-  .service:is(:hover,:focus-visible) img, .eyebrow:hover i, a:hover svg, .button-primary:hover, .button-secondary:hover, button:enabled:active { transform:none }
+  .service:is(:hover,:focus-visible) img, a:hover svg, .button-primary:hover, .button-secondary:hover, button:enabled:active { transform:none }
 }

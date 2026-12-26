@@ -375,7 +375,7 @@ export default function AccountPage() {
       </header>
       <div className="account-auth-layout wrap">
         <div className="account-intro">
-          <span className="eyebrow"><i />AG Detailing · Stříbro</span>
+          <span className="eyebrow">AG Detailing · Stříbro</span>
           <p className="auth-title">Zákaznická zóna<span>.</span></p>
           <p>Rezervujte si termín a sledujte průběh zakázky.</p>
         </div>
@@ -385,7 +385,7 @@ export default function AccountPage() {
           </div>
         ) : <section className="account-card">
           <div className="account-card-heading" key={mode}>
-            <span className="eyebrow"><i />{mode === 'register' ? 'Nový účet' : mode === 'reset' ? 'Obnova přístupu' : 'Vítejte zpět'}</span>
+            <span className="eyebrow">{mode === 'register' ? 'Nový účet' : mode === 'reset' ? 'Obnova přístupu' : 'Vítejte zpět'}</span>
             <h1>{mode === 'register' ? 'Registrace' : mode === 'reset' ? 'Obnovit heslo' : 'Přihlášení'}<span>.</span></h1>
             {mode === 'reset' && <p>Pošleme vám odkaz pro nastavení nového hesla.</p>}
           </div>
@@ -421,7 +421,7 @@ export default function AccountPage() {
       </header>
       <div className="account-content">
         <div className="account-welcome">
-          <div><span className="account-kicker"><i /> {staff ? 'SPRÁVA PROVOZU' : 'ZÁKAZNICKÝ ÚČET'}</span><h1>{staff ? 'Přehled zakázek.' : <>Váš vůz.<br /><em>Aktuální stav.</em></>}</h1></div>
+          <div><span className="account-kicker">{staff ? 'SPRÁVA PROVOZU' : 'ZÁKAZNICKÝ ÚČET'}</span><h1>{staff ? 'Přehled zakázek.' : <>Váš vůz.<br /><em>Aktuální stav.</em></>}</h1></div>
           {staff ? <p>Přehled přijatých žádostí a aktuální práce.</p> : ready && (
             <a className="button-primary" onClick={() => { if (!vehicles.length) setShowVehicleForm(true) }} href={vehicles.length ? '#rezervace' : '#garaz'}>
               {vehicles.length ? 'Rezervovat termín' : 'Přidat první vozidlo'}

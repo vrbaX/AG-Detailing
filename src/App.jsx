@@ -88,7 +88,7 @@ function PriceCalculator({ serviceId, setServiceId }) {
 function SectionHeading({ eyebrow, title }) {
   return (
     <div className="section-heading reveal">
-      {eyebrow && <span className="eyebrow"><i />{eyebrow}</span>}
+      {eyebrow && <span className="eyebrow">{eyebrow}</span>}
       <h2>{title}<span>.</span></h2>
     </div>
   )
@@ -165,7 +165,7 @@ function LandingPage() {
           {faqs.map(([question, answer], index) => (
             <div className={'faq-item ' + (openFaq === index ? 'is-open' : '')} key={question}>
               <button type="button" onClick={() => setOpenFaq(openFaq === index ? -1 : index)} aria-expanded={openFaq === index} aria-controls={'answer-' + index}>
-                <span>{question}</span><span aria-hidden="true">{openFaq === index ? '−' : '+'}</span>
+                <span>{question}</span><span aria-hidden="true" />
               </button>
               <div id={'answer-' + index} className="faq-answer" aria-hidden={openFaq !== index}>
                 <div><p>{answer}</p></div>

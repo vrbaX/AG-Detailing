@@ -35,6 +35,7 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 
 - Put the primary action in the initial line of sight. Keep booking visible in the header and beside the hero offer. Place the estimate link next to services, the next step next to the result, and account actions next to the task they affect. Lead with the sign-in form on small screens.
 - Give the main action the strongest contrast and a clear Czech verb. Keep supporting actions readable on solid or shaded surfaces. Avoid hiding important actions behind hover or an overflow menu.
+- Align mixed-size text on a shared baseline, including prices, counts and heading links. Center adjacent marks against the visible letters, accounting for Czech accents. Size the slashes relative to the label font and keep them aligned during hover and reduced motion. Check close-ups at normal and fractional zoom, including wrapped labels.
 - Scale headings and spacing before shrinking controls. Aim for touch targets at least 44 × 44 CSS pixels, primary actions 48–56 px tall, and 16 px mobile inputs. Let rows wrap or stack. Keep labels, keyboard focus, feedback and disabled-state explanations visible.
 - Check at 320, 390, 768, 1024, 1366 and 1920 CSS pixels wide, short landscape heights and 200% zoom. Verify there is no horizontal scrolling, clipping, obscured anchor targets or collision between Czech accents. Check the first viewport and every form with actual or representative data.
 

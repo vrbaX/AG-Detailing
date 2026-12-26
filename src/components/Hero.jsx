@@ -29,7 +29,7 @@ export default function Hero() {
       </div>
       <div className="wrap hero-inner">
         <div className="hero-copy">
-          <span className="eyebrow"><i />Stříbro, Plzeňský kraj</span>
+          <span className="eyebrow">Stříbro, Plzeňský kraj</span>
           <div aria-live="polite" aria-atomic="true">
             <h1 key={image}>{title[0]}<br />{title[1]}<span>.</span></h1>
             <div className="hero-descriptions">
