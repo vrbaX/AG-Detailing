@@ -432,6 +432,11 @@
   .account-section-title { margin-bottom:10px; padding-bottom:10px }
 }
 @media (max-height:500px) and (min-width:600px) {
+  .account-content:has(.staff-overview) { padding-top:12px; gap:12px }
+  .staff-welcome { padding-block:12px }
+  .staff-welcome h1 { margin-top:4px; font-size:clamp(30px,4vw,44px) }
+  .staff-brief { padding-block:14px }
+  .staff-brief .button-primary { margin-top:8px }
   .account-auth-layout { max-width:700px; padding-top:0; display:block }
   .account-intro { display:none }
   .auth-photo { height:100%; mask-image:linear-gradient(black,transparent) }
