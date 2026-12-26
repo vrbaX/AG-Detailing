@@ -2,6 +2,10 @@ import { useMemo, useState } from 'react'
 import { nextJobAction, statusLabels as labels } from '../lib/bookingStatus'
 
 const statuses = Object.keys(labels)
+const roleLabels = { customer: 'Zákazník', employee: 'Zaměstnanec', admin: 'Admin' }
+const isClosed = (booking) => ['completed', 'cancelled'].includes(booking.status)
+const vehicleName = (booking, vehicle) =>
+  [vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || booking.guest_vehicle || 'Vozidlo'
 const date = (value) =>
   value
     ? new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
@@ -24,7 +28,7 @@ function JobCard({
 }) {
   const admin = profile.role === 'admin'
   const next = nextJobAction(booking, profile)
-  const closed = ['completed', 'cancelled'].includes(booking.status)
+  const closed = isClosed(booking)
   const canClaim = profile.role === 'employee' && booking.status === 'confirmed' && !booking.assigned_employee_id
   const [showDateEditor, setShowDateEditor] = useState(false)
   const [savingDate, setSavingDate] = useState(false)
@@ -50,13 +54,13 @@ function JobCard({
   const [newDate, setNewDate] = useState(toDateInput(initialDate))
   const [newTime, setNewTime] = useState(toTimeInput(initialDate))
   return (
-    <article className="staff-booking staff-job-card">
+    <article className="staff-booking staff-job-card" id={`zakazka-${booking.id}`} tabIndex={-1} aria-labelledby={`vozidlo-${booking.id}`}>
       <div className="staff-booking-main">
         <div className="staff-booking-heading">
           <span className={`staff-status status-${booking.status}`}>{labels[booking.status] || booking.status}</span>
           <span className="staff-booking-id">#{booking.id.slice(0, 8).toUpperCase()}</span>
         </div>
-        <h3>{vehicle ? `${vehicle.make} ${vehicle.model}` : booking.guest_vehicle || 'Vozidlo'}</h3>
+        <h3 id={`vozidlo-${booking.id}`}>{vehicleName(booking, vehicle)}</h3>
         <div className="staff-booking-meta">
           <span>{customer?.full_name || booking.guest_name || 'Zákazník'}</span>
           {booking.guest_phone && <a className="contact-link" href={`tel:${booking.guest_phone}`}>{booking.guest_phone}</a>}
@@ -201,22 +205,6 @@ function JobCard({
   )
 }
 
-function JobSection({ id, title, jobs, renderJob, description, empty }) {
-  return (
-    <section id={id} tabIndex={-1} className="account-section">
-      <div className="account-section-title">
-        <h2>
-          {title} <b>{jobs.length}</b>
-        </h2>
-      </div>
-      {description && <p className="staff-section-description">{description}</p>}
-      <div className="staff-booking-list">
-        {jobs.length ? jobs.map(renderJob) : <p className="account-empty">{empty}</p>}
-      </div>
-    </section>
-  )
-}
-
 export default function StaffDashboard({
   profile,
   bookings,
@@ -237,6 +225,7 @@ export default function StaffDashboard({
   const admin = profile?.role === 'admin'
   const [searchTerm, setSearchTerm] = useState('')
   const [searchScope, setSearchScope] = useState('all')
+  const [queueChoice, setQueueChoice] = useState(null)
   const employees = useMemo(() => team.filter((p) => p.role === 'employee'), [team])
   const available = useMemo(
     () => bookings.filter((b) => b.status === 'confirmed' && !b.assigned_employee_id),
@@ -261,7 +250,7 @@ export default function StaffDashboard({
     )
   }
   const filteredTeam = useMemo(
-    () => team.filter((person) => matches(person.full_name, person.email, person.phone, person.role, person.id)),
+    () => team.filter((person) => matches(person.full_name, person.email, person.phone, person.role, roleLabels[person.role], person.id)),
     [team, normalizedSearch],
   )
   const filteredBookings = useMemo(
@@ -293,8 +282,33 @@ export default function StaffDashboard({
     [bookings, vehicles, customers, services, team, normalizedSearch],
   )
   const visibleTeam = normalizedSearch ? filteredTeam : team.filter((person) => person.role !== 'admin')
-  const pending = filteredBookings.filter((b) => b.status === 'pending')
-  const otherJobs = filteredBookings.filter((b) => b.status !== 'pending')
+  const mineOpen = mine.filter((b) => !isClosed(b))
+  const mineClosed = mine.filter(isClosed)
+  const pending = bookings.filter((b) => b.status === 'pending')
+  const active = bookings.filter((b) => !isClosed(b) && b.status !== 'pending')
+  const priority = admin ? pending[0] || active[0] : mineOpen[0] || available[0]
+  const priorityVehicle = priority && vehicles.find((v) => v.id === priority.vehicle_id)
+  const priorityService = priority && services.find((s) => s.id === priority.service_id)
+  const priorityTitle = admin
+    ? (pending.length ? 'Žádost k potvrzení' : 'Další otevřená zakázka')
+    : (mineOpen.length ? 'Vaše další zakázka' : 'Zakázka k převzetí')
+  // Each queue is derived from the same authorized rows as the original workspace.
+  const groups = admin ? [
+    { id: 'all', label: 'Všechny', jobs: filteredBookings, empty: 'Zatím tu nejsou žádné zakázky.', hint: 'Nové rezervace zákazníků se zobrazí automaticky.' },
+    { id: 'pending', label: 'K potvrzení', jobs: filteredBookings.filter((b) => b.status === 'pending'), empty: 'Žádná žádost nečeká na potvrzení.', hint: 'Potvrzené termíny najdete mezi otevřenými zakázkami.' },
+    { id: 'active', label: 'Otevřené', jobs: filteredBookings.filter((b) => !isClosed(b) && b.status !== 'pending'), empty: 'Žádné otevřené zakázky.', hint: 'Po potvrzení žádosti zde můžete přiřadit zaměstnance a sledovat průběh práce.' },
+    { id: 'history', label: 'Historie', jobs: filteredBookings.filter(isClosed), empty: 'Historie je zatím prázdná.', hint: 'Sem se ukládají dokončené a zrušené zakázky.' },
+  ] : [
+    { id: 'mine', label: 'Moje práce', jobs: mineOpen, empty: 'Nemáte žádnou otevřenou zakázku.', hint: 'Ve skupině K převzetí najdete potvrzené zakázky bez přiřazeného zaměstnance.' },
+    { id: 'available', label: 'K převzetí', jobs: available, empty: 'Žádná zakázka není volná.', hint: 'Jakmile tým potvrdí nepřiřazenou rezervaci, můžete ji zde převzít.' },
+    { id: 'history', label: 'Moje historie', jobs: mineClosed, empty: 'Zatím žádné uzavřené zakázky.', hint: 'Zde najdete své dokončené i zrušené zakázky.' },
+  ]
+  const initialQueue = admin ? (normalizedSearch ? 'all' : pending.length ? 'pending' : active.length ? 'active' : 'all')
+    : mineOpen.length ? 'mine' : available.length ? 'available' : mineClosed.length ? 'history' : 'mine'
+  const queue = groups.find((group) => group.id === (queueChoice || initialQueue)) || groups[0]
+  const metrics = admin
+    ? [['K potvrzení', pending.length], ['Otevřené zakázky', active.length], ['K vyzvednutí', active.filter((b) => b.status === 'ready_for_pickup').length]]
+    : [['Moje otevřené', mineOpen.length], ['Volné zakázky', available.length], ['Moje dokončené', mineClosed.filter((b) => b.status === 'completed').length]]
   const getEmployee = (id) => team.find((p) => p.id === id)
   const job = (b) => (
     <JobCard
@@ -314,72 +328,74 @@ export default function StaffDashboard({
       updates={updates}
     />
   )
-  function showJobs() {
-    if (searchScope === 'accounts') setSearchScope('all')
+  function openPriority() {
+    // Let the explicit shortcut reveal its target even when search is active.
+    setSearchTerm('')
+    if (admin) setSearchScope(priority ? 'bookings' : 'accounts')
+    setQueueChoice(priority ? (admin ? (priority.status === 'pending' ? 'pending' : 'active') : mineOpen.length ? 'mine' : 'available') : 'available')
+    const id = priority ? `zakazka-${priority.id}` : admin ? 'tym-a-opravneni' : 'zakazky'
     requestAnimationFrame(() => {
-      const section = document.getElementById('zakazky')
-      section?.focus({ preventScroll: true })
-      section?.scrollIntoView()
+      const element = document.getElementById(id)
+      element?.focus({ preventScroll: true })
+      element?.scrollIntoView({ block: 'start' })
     })
+  }
+  function changeSearch(value) {
+    setSearchTerm(value)
+    setQueueChoice(null)
   }
   return (
     <>
-      <div className="account-welcome">
+      <div className="account-welcome staff-welcome">
         <div>
-          <span className="eyebrow">{admin ? 'Administrace' : 'Moje práce'}</span>
-          <h1>
-            Přehled zakázek<span>.</span>
-          </h1>
+          <span className="eyebrow">{admin ? 'Vedení provozu' : 'Zaměstnanecká zóna'}</span>
+          <h1>{admin ? 'Přehled dílny' : 'Moje směna'}<span>.</span></h1>
         </div>
         <div className="account-actions">
-          <button className="button-primary" type="button" onClick={showJobs}>
-            {admin ? 'Spravovat zakázky' : 'Zobrazit zakázky'}
-          </button>
-          {!admin && mine.length > 0 && (
-            <a className="account-outline-button" href="#moje-zakazky">
-              Moje zakázky
-            </a>
-          )}
           <button className="account-outline-button" type="button" onClick={onRefresh} disabled={busy || loading}>
-            Obnovit přehled
+            {loading ? 'Aktualizuji…' : 'Obnovit přehled'}
           </button>
         </div>
       </div>
-      <div className="staff-metrics-grid">
-        <article>
-          <span>Čeká na potvrzení</span>
-          <strong>{bookings.filter((b) => b.status === 'pending').length}</strong>
-        </article>
-        <article>
-          <span>Volné zakázky</span>
-          <strong>{available.length}</strong>
-        </article>
-        <article>
-          <span>Rozpracované</span>
-          <strong>
-            {bookings.filter((b) => ['in_progress', 'quality_check', 'ready_for_pickup'].includes(b.status)).length}
-          </strong>
-        </article>
-        <article>
-          <span>Dokončené</span>
-          <strong>{bookings.filter((b) => b.status === 'completed').length}</strong>
-        </article>
-      </div>
+      <section className="staff-overview" aria-label="Provozní přehled">
+        <div className="staff-brief">
+          <span className="eyebrow">{priority ? priorityTitle : 'Stav dílny'}</span>
+          <h2>{priority ? vehicleName(priority, priorityVehicle) : admin ? 'Žádné otevřené zakázky' : 'Žádná práce k převzetí'}</h2>
+          {priority ? (
+            <p className="staff-brief-detail">{priorityService?.name || 'Servisní zakázka'} · {date(priority.start_at)}</p>
+          ) : (
+            <p>{admin ? 'Nové žádosti se tu objeví po odeslání rezervace. Mezitím můžete spravovat účty týmu.' : 'Nemáte přiřazenou práci a žádná zakázka zatím nečeká na převzetí.'}</p>
+          )}
+          {(priority || admin) && (
+            <button type="button" className="button-primary" onClick={openPriority}>
+              {priority ? (admin && priority.status === 'pending' ? 'Otevřít žádost' : 'Otevřít zakázku') : 'Zobrazit účty'}
+            </button>
+          )}
+        </div>
+        <div className="staff-metrics-grid" aria-label="Souhrn zakázek">
+          {metrics.map(([label, count]) => (
+            <article key={label}><span>{label}</span><strong>{count}</strong></article>
+          ))}
+        </div>
+      </section>
       {admin && (
         <section className="account-section staff-search-section">
-          <div className="staff-search-control">
+          <div className="staff-search-field">
+            <label htmlFor="staff-search" className="staff-search-label">Hledat v dílně</label>
+            <div className="staff-search-control">
             <input
+              id="staff-search"
               type="search"
               value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
+              onChange={(event) => changeSearch(event.target.value)}
               placeholder="Hledat účet nebo zakázku"
-              aria-label="Hledat v účtech a zakázkách"
             />
             {searchTerm && (
-              <button type="button" onClick={() => setSearchTerm('')} aria-label="Vymazat hledání">
+              <button type="button" onClick={() => changeSearch('')} aria-label="Vymazat hledání">
                 Vymazat
               </button>
             )}
+          </div>
           </div>
           <div className="staff-search-tabs" role="group" aria-label="Rozsah vyhledávání">
             {[
@@ -401,45 +417,29 @@ export default function StaffDashboard({
           </div>
         </section>
       )}
-      {admin && searchScope !== 'accounts' && (
-        <>
-          <JobSection
-            id="zakazky"
-            title="Nové žádosti"
-            jobs={pending}
-            renderJob={job}
-            description="Potvrďte termín pro celý tým nebo zakázku rovnou přiřaďte."
-            empty={normalizedSearch ? 'Žádná odpovídající nová žádost.' : 'Žádné nové žádosti k vyřízení.'}
-          />
-          <JobSection
-            title="Ostatní zakázky"
-            jobs={otherJobs}
-            renderJob={job}
-            description="Odebráním zaměstnance se potvrzená zakázka vrátí do nabídky týmu."
-            empty={normalizedSearch ? 'Žádná odpovídající zakázka.' : 'Zatím nejsou žádné zakázky.'}
-          />
-        </>
-      )}
-      {!admin && (
-        <>
-          <JobSection
-            id="zakazky"
-            title="Dostupné zakázky"
-            jobs={available}
-            renderJob={job}
-            empty="Momentálně nejsou k dispozici žádné volné zakázky."
-          />
-          <JobSection
-            id="moje-zakazky"
-            title="Moje zakázky"
-            jobs={mine}
-            renderJob={job}
-            empty="Zatím nemáte převzatou žádnou zakázku."
-          />
-        </>
+      {(!admin || searchScope !== 'accounts') && (
+        <section id="zakazky" tabIndex={-1} className="account-section staff-queue-panel">
+          <div className="account-section-title"><h2>{admin ? 'Zakázky' : 'Pracovní zakázky'}</h2></div>
+          <div className="staff-queue-tabs" role="group" aria-label="Zobrazit zakázky">
+            {groups.map((group) => (
+              <button key={group.id} type="button" className={queue.id === group.id ? 'is-active' : ''}
+                aria-pressed={queue.id === group.id} aria-controls="staff-queue-list" onClick={() => setQueueChoice(group.id)}>
+                {group.label} <b>{group.jobs.length}</b>
+              </button>
+            ))}
+          </div>
+          <div className="staff-booking-list" id="staff-queue-list" aria-label={queue.label}>
+            {queue.jobs.length ? queue.jobs.map(job) : (
+              <div className="account-empty staff-queue-empty">
+                <strong>{normalizedSearch ? 'Žádná odpovídající zakázka.' : queue.empty}</strong>
+                <p>{normalizedSearch ? 'Zkuste jiné jméno, číslo zakázky nebo stav.' : queue.hint}</p>
+              </div>
+            )}
+          </div>
+        </section>
       )}
       {admin && searchScope !== 'bookings' && (
-        <section className="account-section">
+        <section id="tym-a-opravneni" tabIndex={-1} className="account-section staff-directory">
           <div className="account-section-title">
             <h2>
               {normalizedSearch ? 'Nalezené účty' : 'Tým a oprávnění'}&nbsp;<b>{visibleTeam.length}</b>
@@ -453,12 +453,7 @@ export default function StaffDashboard({
                   <div>
                     <strong>{person.full_name || 'Bez uvedeného jména'}</strong>
                     <small>
-                      {person.email || 'E-mail neuveden'} · {person.phone || 'Telefon neuveden'} ·{' '}
-                      {person.role === 'admin'
-                        ? 'Administrátor'
-                        : person.role === 'employee'
-                          ? 'Zaměstnanec'
-                          : 'Zákazník'}
+                      {[person.email, person.phone].filter(Boolean).join(' · ') || 'Kontakt není uveden'}
                     </small>
                   </div>
                 </div>
@@ -475,7 +470,7 @@ export default function StaffDashboard({
                     </select>
                   </label>
                 ) : (
-                  <span className="staff-admin-label">Administrátor</span>
+                  <span className="staff-admin-label">Admin</span>
                 )}
               </article>
             ))}

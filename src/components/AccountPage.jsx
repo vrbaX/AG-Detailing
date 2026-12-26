@@ -15,6 +15,21 @@ const authForms = {
   reset: { label: 'Obnova přístupu', title: 'Obnovit heslo', action: 'Odeslat odkaz' },
   update: { label: 'Obnova přístupu', title: 'Nové heslo', action: 'Uložit heslo' },
 }
+const roleLabels = { customer: 'Zákazník', employee: 'Zaměstnanec', admin: 'Admin' }
+// A vehicle awaiting collection matters more than a later appointment.
+const bookingPriority = ['ready_for_pickup', 'quality_check', 'in_progress', 'rescheduled', 'confirmed', 'pending']
+
+function priorityBooking(bookings) {
+  return bookings.reduce((best, item) => {
+    const rank = bookingPriority.indexOf(item.status)
+    if (rank < 0) return best
+    if (!best) return item
+    const bestRank = bookingPriority.indexOf(best.status)
+    const start = value => value ? new Date(value).getTime() : Infinity
+    return (rank < bestRank || (rank === bestRank && start(item.start_at) < start(best.start_at))) ? item : best
+  }, null)
+}
+
 const expiredLink = 'Odkaz už není platný. Nechte si poslat nový odkaz pro obnovu hesla.'
 
 const progressSteps = ['pending', 'confirmed', 'in_progress', 'quality_check', 'ready_for_pickup', 'completed']
@@ -41,7 +56,7 @@ function getFriendlyError(error, context = 'general') {
   if (message.includes('fetch') || message.includes('network')) return 'Nepodařilo se spojit se serverem. Zkontrolujte připojení a zkuste to znovu.'
   if (context === 'vehicle') return 'Vozidlo se nepodařilo uložit. Zkontrolujte údaje a zkuste to znovu.'
   if (context === 'booking') return 'Žádost o termín se nepodařilo odeslat. Zkontrolujte údaje a zkuste to znovu.'
-  if (context === 'profile') return 'Nepodařilo se načíst zákaznický profil. Obnovte stránku nebo se znovu přihlaste.'
+  if (context === 'profile') return 'Nepodařilo se načíst profil účtu. Obnovte stránku nebo se znovu přihlaste.'
   if (context === 'services') return 'Nepodařilo se načíst nabídku služeb. Obnovte stránku.'
   if (context === 'vehicles') return 'Nepodařilo se načíst vaše vozidla. Obnovte stránku.'
   return 'Něco se nepodařilo. Zkuste to prosím znovu.'
@@ -448,7 +463,13 @@ export default function AccountPage() {
     window.dispatchEvent(new Event('ag:home'))
   }
 
-  const staff = ['admin', 'employee'].includes(profile?.role)
+  // The account label comes from this session’s loaded profile, never a guess during sign-in.
+  const currentProfile = profile && profile.id === session?.user?.id ? profile : null
+  const roleLabel = Object.hasOwn(roleLabels, currentProfile?.role) ? roleLabels[currentProfile.role] : null
+  const staff = ['admin', 'employee'].includes(currentProfile?.role)
+  const featuredBooking = useMemo(() => currentProfile?.role === 'customer' ? priorityBooking(bookings) : null, [currentProfile?.role, bookings])
+  const featuredVehicle = featuredBooking && vehicles.find(vehicle => vehicle.id === featuredBooking.vehicle_id)
+  const featuredService = featuredBooking && services.find(service => service.id === featuredBooking.service_id)
   const newestUpdate = useMemo(() => {
     const map = {}
     updates.forEach(item => { if (!map[item.booking_id]) map[item.booking_id] = item })
@@ -534,22 +555,37 @@ export default function AccountPage() {
       <header className="account-topbar">
         <Brand href="/" />
         <div className="account-top-actions">
-          <span><UserRound size={15} /> {profile?.full_name || session.user.email}</span>
+          <div className="account-identity">
+            <UserRound size={16} aria-hidden="true" />
+            <span className="account-identity-name">{currentProfile?.full_name || session.user.email}</span>
+          </div>
+          {ready && <div className="account-role-badge">
+            <small className="account-role-label">Typ účtu</small>
+            <strong>{roleLabel || 'Neověřeno'}</strong>
+          </div>}
           <button onClick={signOut}>Odhlásit</button>
         </div>
       </header>
       <div className="account-content">
         {(staff || !feedbackTarget || (feedbackTarget === 'rezervace' && !vehicles.length)) && feedback && <div className="account-notice">{feedback}</div>}
-        {!ready ? <div className="account-loading">Načítání přehledu…</div> : staff ? (
-          <StaffDashboard profile={profile} bookings={bookings} vehicles={vehicles} services={services}
+        {!ready ? <div className="account-loading" role="status">Načítání přehledu…</div> : !roleLabel ? (
+          <section className="account-section account-profile-unavailable">
+            <h1>Přehled není dostupný</h1>
+            <p>Nepodařilo se ověřit typ účtu.</p>
+            <button type="button" className="account-outline-button" onClick={loadDashboard} disabled={loading}>Načíst účet znovu</button>
+          </section>
+        ) : staff ? (
+          <StaffDashboard profile={currentProfile} bookings={bookings} vehicles={vehicles} services={services}
             customers={customers} team={team} updates={updates} busy={busy} onStatusChange={changeJobStatus}
             onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRoleChange={setUserRole} loading={loading} onRefresh={loadDashboard} />
         ) : (
           <>
             <div className="account-welcome">
               <div>
-                <span className="eyebrow">Zákaznická zóna</span>
+                <span className="eyebrow">AG Detailing · Stříbro</span>
                 <h1>Můj účet<span>.</span></h1>
+                <p className="account-welcome-note">{!vehicles.length ? 'Uložte svůj vůz a vyberte si termín péče.' :
+                  featuredBooking ? 'Sledujte stav zakázky nebo naplánujte další péči.' : 'Vyberte vůz z garáže a domluvte si další péči.'}</p>
               </div>
               <div className="account-actions">
                 <a className="button-primary" href={vehicles.length ? '#rezervace' : '#garaz'}>
@@ -558,6 +594,15 @@ export default function AccountPage() {
                 {bookings.length > 0 && <a className="account-outline-button" href="#zakazky">Moje zakázky</a>}
               </div>
             </div>
+            {featuredBooking && <section className="account-highlight" aria-labelledby="featured-booking-title">
+              <div className="account-highlight__body">
+                <span className="eyebrow">Aktuální zakázka</span>
+                <h2 id="featured-booking-title">{featuredVehicle ? `${featuredVehicle.make} ${featuredVehicle.model}` : (featuredService?.name || 'Péče o vůz')}</h2>
+                <p>{[featuredVehicle && featuredService?.name, featuredBooking.start_at && localDate(featuredBooking.start_at)].filter(Boolean).join(' · ')}</p>
+              </div>
+              <span className={`staff-status status-${featuredBooking.status}`}>{statusLabels[featuredBooking.status]}</span>
+              <a className="account-text-button" href={`#zakazka-${featuredBooking.id}`}>Detail zakázky</a>
+            </section>}
             <div className="customer-workspace">
               <section className="account-section" id="garaz" tabIndex={-1}>
                 <div className="account-section-title">
@@ -646,7 +691,7 @@ export default function AccountPage() {
                   const currentStep = progressSteps.indexOf(currentStatus)
                   const completed = currentStatus === 'completed'
                   const progressPercent = completed ? 100 : Math.max(0, currentStep) / (progressSteps.length - 1) * 100
-                  return <article className="customer-booking" key={booking.id}>
+                  return <article className="customer-booking" id={`zakazka-${booking.id}`} tabIndex={-1} key={booking.id}>
                     <div className="customer-booking-head">
                       <div>
                         <span className={`staff-status status-${booking.status}`}>{statusLabels[booking.status] || booking.status}</span>
