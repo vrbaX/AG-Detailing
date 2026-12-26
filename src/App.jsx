@@ -160,7 +160,7 @@ function LandingPage() {
             <SectionHeading eyebrow="Stříbro a okolí" title="Domluvte si termín" />
             <p>Zavolejte nám nebo pošlete žádost přes web. Stačí jméno, telefon a návrh termínu.</p>
             <a href={reservationUrl} className="button-primary">Rezervovat termín</a>
-            <small>Rezervace bez registrace.</small>
+            <small>Rezervace je možná i bez registrace.</small>
             <ContactDetails />
           </div>
         </div>
