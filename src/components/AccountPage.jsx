@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Eye, EyeOff, UserRound } from 'lucide-react'
 import { getSupabase, supabaseConfigured } from '../lib/supabase'
 import { accountCallback, clearAuthLink, readAuthLink } from '../lib/authLinks'
+import { statusLabels } from '../lib/bookingStatus'
 import StaffDashboard from './StaffDashboard'
 import { animateChange } from '../lib/navigation'
 
@@ -16,16 +17,6 @@ const authForms = {
 }
 const expiredLink = 'Odkaz už není platný. Nechte si poslat nový odkaz pro obnovu hesla.'
 
-const statusLabels = {
-  pending: 'Čeká na potvrzení',
-  confirmed: 'Termín potvrzen',
-  in_progress: 'Práce probíhá',
-  quality_check: 'Závěrečná kontrola',
-  ready_for_pickup: 'Připraveno k vyzvednutí',
-  completed: 'Dokončeno',
-  cancelled: 'Zrušeno',
-  rescheduled: 'Změna termínu',
-}
 const progressSteps = ['pending', 'confirmed', 'in_progress', 'quality_check', 'ready_for_pickup', 'completed']
 const progressLabels = ['Přijato', 'Potvrzeno', 'V realizaci', 'Kontrola', 'Připraveno', 'Dokončeno']
 
@@ -72,7 +63,7 @@ async function fetchAllRows(buildQuery, pageSize = 500) {
   return { data: rows, error: null }
 }
 
-function PasswordField({ label, name = 'password', autoComplete = 'new-password' }) {
+function PasswordField({ label, name = 'password', autoComplete = 'new-password', children }) {
   const id = useId()
   const [visible, setVisible] = useState(false)
   const action = `${visible ? 'Skrýt' : 'Zobrazit'} ${label.toLowerCase()}`
@@ -80,11 +71,11 @@ function PasswordField({ label, name = 'password', autoComplete = 'new-password'
 
   return (
     <div className="password-field">
-      <label htmlFor={id}>{label}</label>
+      <div className="password-label"><label htmlFor={id}>{label}</label>{children}</div>
       <div className="password-control">
         <input id={id} type={visible ? 'text' : 'password'} name={name}
           autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          placeholder={name === 'password' ? 'Minimálně 8 znaků' : undefined}
+          placeholder={autoComplete === 'current-password' ? 'Vaše heslo' : 'Minimálně 8 znaků'}
           minLength={8} required />
         <button type="button" className="password-toggle" aria-controls={id}
           aria-label={action} title={action}
@@ -98,6 +89,7 @@ function PasswordField({ label, name = 'password', autoComplete = 'new-password'
 }
 
 export default function AccountPage() {
+  const bookingIntent = new URLSearchParams(location.search).get('rezervace') === '1'
   const [link] = useState(readAuthLink)
   const [supabase] = useState(getSupabase)
   const [authSession, setSession] = useState(null)
@@ -109,11 +101,13 @@ export default function AccountPage() {
   const dashboardRequest = useRef(0)
   const bookingOpened = useRef(false)
   const ready = Boolean(readyFor && readyFor === session?.user?.id)
+  const authHeading = useRef(null)
   function switchMode(next) {
     animateChange('form', () => {
       setMode(next)
       setError('')
       setMessage('')
+      requestAnimationFrame(() => authHeading.current?.focus({ preventScroll: true }))
     })
   }
   const [message, setMessage] = useState('')
@@ -127,15 +121,30 @@ export default function AccountPage() {
   const [customers, setCustomers] = useState({})
   const [team, setTeam] = useState([])
   const [vehicleForm, setVehicleForm] = useState({ make: '', model: '', year: '', registration: '' })
-  const [bookingForm, setBookingForm] = useState({ vehicle: '', service: '', start: '', note: '' })
+  const [bookingForm, setBookingForm] = useState({ vehicle: '', service: '', date: '', time: '', note: '' })
   const [yearOptions] = useState(() => Array.from({ length: new Date().getFullYear() - 1885 }, (_, index) => String(new Date().getFullYear() + 1 - index)))
   const [showVehicleForm, setShowVehicleForm] = useState(false)
+  const [feedbackTarget, setFeedbackTarget] = useState('')
+  const [focusBooking, setFocusBooking] = useState(false)
+
+  function bookVehicle(vehicle, service) {
+    setBookingForm(current => ({ ...current, vehicle, service: service || current.service }))
+    setFocusBooking(true)
+  }
 
   useEffect(() => {
-    if (!message) return undefined
+    if (!focusBooking || !ready || !vehicles.length) return
+    const section = document.getElementById('rezervace')
+    section?.focus({ preventScroll: true })
+    section?.scrollIntoView({ block: 'start' })
+    setFocusBooking(false)
+  }, [focusBooking, ready, vehicles.length])
+
+  useEffect(() => {
+    if (!message || !session) return undefined
     const timeout = window.setTimeout(() => setMessage(''), 4500)
     return () => window.clearTimeout(timeout)
-  }, [message])
+  }, [message, session])
 
   useEffect(() => {
     if (!supabaseConfigured) {
@@ -192,10 +201,14 @@ export default function AccountPage() {
 
   useEffect(() => {
     if (!ready || !profile || bookingOpened.current) return
-    if (new URLSearchParams(window.location.search).get('rezervace') !== '1' || profile.role !== 'customer') return undefined
+    if (profile.role !== 'customer') return
     bookingOpened.current = true
-    document.getElementById(vehicles.length ? 'rezervace' : 'garaz')?.scrollIntoView({ block: 'start' })
-  }, [ready, profile, vehicles.length])
+    const target = location.hash.slice(1) || (bookingIntent ? 'rezervace' : '')
+    if (!['rezervace', 'garaz', 'zakazky'].includes(target)) return
+    const section = document.getElementById(target === 'rezervace' && !vehicles.length ? 'garaz' : target)
+    section?.focus({ preventScroll: true })
+    section?.scrollIntoView({ block: 'start' })
+  }, [ready, profile, vehicles.length, bookingIntent])
 
   useEffect(() => {
     if (!session?.user || !['admin','employee'].includes(profile?.role)) return undefined
@@ -211,6 +224,11 @@ export default function AccountPage() {
     if (!session?.user) {
       bookingOpened.current = false
       setReadyFor(null)
+      setShowVehicleForm(false)
+      setFeedbackTarget('')
+      setFocusBooking(false)
+      setBookingForm({ vehicle: '', service: '', date: '', time: '', note: '' })
+      setVehicleForm({ make: '', model: '', year: '', registration: '' })
       setProfile(null)
       setVehicles([])
       setBookings([])
@@ -240,8 +258,11 @@ export default function AccountPage() {
     if (serviceError) setError(getFriendlyError(serviceError, 'services'))
     setVehicles(vehicleData || [])
     setServices(serviceData || [])
-    if (!bookingForm.vehicle && vehicleData?.[0]) setBookingForm(current => ({ ...current, vehicle: vehicleData[0].id }))
-    if (!bookingForm.service && serviceData?.[0]) setBookingForm(current => ({ ...current, service: serviceData[0].id }))
+    setBookingForm(current => ({
+      ...current,
+      vehicle: vehicleData?.some(v => v.id === current.vehicle) ? current.vehicle : vehicleData?.[0]?.id || '',
+      service: serviceData?.some(s => s.id === current.service) ? current.service : serviceData?.[0]?.id || '',
+    }))
 
     const staff = ['admin', 'employee'].includes(profileData?.role)
     const { data: bookingData, error: bookingError } = await fetchAllRows(() => {
@@ -320,19 +341,22 @@ export default function AccountPage() {
 
   async function addVehicle(event) {
     event.preventDefault(); setBusy(true); setError(''); setMessage('')
-    const { error: insertError } = await supabase.from('vehicles').insert({
+    setFeedbackTarget('garaz')
+    const { data: vehicle, error: insertError } = await supabase.from('vehicles').insert({
       owner_id: session.user.id,
       make: vehicleForm.make.trim(),
       model: vehicleForm.model.trim(),
       year: vehicleForm.year ? Number(vehicleForm.year) : null,
       registration: vehicleForm.registration.trim() || null,
-    })
+    }).select('id').single()
     if (insertError) setError(getFriendlyError(insertError, 'vehicle'))
     else {
       setVehicleForm({ make: '', model: '', year: '', registration: '' })
       setShowVehicleForm(false)
-      setMessage('Vozidlo bylo přidáno.')
       await loadDashboard()
+      setFeedbackTarget('rezervace')
+      setMessage('Vozidlo bylo přidáno.')
+      bookVehicle(vehicle.id)
     }
     setBusy(false)
   }
@@ -340,8 +364,8 @@ export default function AccountPage() {
   async function requestBooking(event) {
     event.preventDefault()
     setBusy(true); setError(''); setMessage('')
-    const selectedDate = bookingForm.start.slice(0, 10)
-    const selectedTime = bookingForm.start.slice(11, 16)
+    setFeedbackTarget('rezervace')
+    const { date: selectedDate, time: selectedTime } = bookingForm
     const localStart = new Date(`${selectedDate}T${selectedTime}`)
     if (!selectedDate || !selectedTime || Number.isNaN(localStart.getTime())) {
       setError('Vyberte datum i čas přistavení vozidla.')
@@ -356,20 +380,23 @@ export default function AccountPage() {
     })
     if (requestError) setError(getFriendlyError(requestError, 'booking'))
     else {
-      setMessage('Žádost o termín byla odeslána. Počká na potvrzení.')
-      setBookingForm(current => ({ ...current, start: '', note: '' }))
+      setMessage('Žádost jsme přijali. Termín vám ještě potvrdíme.')
+      setBookingForm(current => ({ ...current, date: '', time: '', note: '' }))
       await loadDashboard()
     }
     setBusy(false)
   }
 
   async function changeJobStatus(booking, status) {
-    setBusy(true); setError('')
+    setBusy(true); setError(''); setMessage('')
     const { error: updateError } = await supabase.rpc('staff_update_booking_status', {
       p_booking_id: booking.id, p_status: status, p_message: statusLabels[status],
     })
     if (updateError) setError(getFriendlyError(updateError, 'booking'))
-    else await loadDashboard()
+    else {
+      await loadDashboard()
+      setMessage(statusLabels[status] + '.')
+    }
     setBusy(false)
   }
 
@@ -385,7 +412,7 @@ export default function AccountPage() {
     setBusy(true); setError('')
     const { error: assignError } = await supabase.rpc('admin_assign_booking', { p_booking_id: bookingId, p_employee_id: employeeId || null })
     if (assignError) setError(getFriendlyError(assignError, 'booking'))
-    else { setMessage(employeeId ? 'Zakázka byla potvrzena a přiřazena zaměstnanci.' : 'Zakázka byla uvolněna do nabídky.'); await loadDashboard() }
+    else { setMessage(employeeId ? 'Zakázka byla přiřazena zaměstnanci.' : 'Zakázka byla uvolněna do nabídky.'); await loadDashboard() }
     setBusy(false)
   }
 
@@ -435,17 +462,6 @@ export default function AccountPage() {
     return map
   }, [updates])
 
-  if (!supabaseConfigured) return (
-    <main className="account-shell">
-      <a className="account-back" href="/">Zpět na web</a>
-      <section className="account-card">
-        <Brand href="/" />
-        <h1>Přístup k účtu není nastaven</h1>
-        <p>Chybí připojení k databázi. Přihlašování se aktivuje po nastavení proměnných projektu.</p>
-      </section>
-    </main>
-  )
-
   if (!session) return (
     <main className="account-shell auth-scene">
       <div className="auth-photo" aria-hidden="true">
@@ -461,14 +477,22 @@ export default function AccountPage() {
           <p className="auth-title">Zákaznická zóna<span>.</span></p>
           <p>Rezervujte si termín a sledujte průběh zakázky.</p>
         </div>
-        {loading ? (
+        {!supabaseConfigured ? (
+          <section className="account-card account-card-heading">
+            <span className="eyebrow">Zákaznický účet</span>
+            <h1>Přihlášení není dostupné<span>.</span></h1>
+            <p>Chybí připojení k databázi. Přihlášení bude dostupné po nastavení projektu.</p>
+            <a className="button-primary" href="/">Zpět na úvod</a>
+          </section>
+        ) : loading ? (
           <div className="account-card account-pending" role="status" aria-label="Načítání účtu">
             <div className="route-progress" />
           </div>
         ) : <section className="account-card">
           <div className="account-card-heading" key={mode}>
-            <span className="eyebrow">{authForms[mode].label}</span>
-            <h1>{authForms[mode].title}<span>.</span></h1>
+            <span className="eyebrow">{bookingIntent && ['login', 'register'].includes(mode) ? 'Rezervace termínu' : authForms[mode].label}</span>
+            <h1 ref={authHeading} tabIndex={-1}>{authForms[mode].title}<span>.</span></h1>
+            {bookingIntent && mode === 'login' && <p>Pro výběr termínu se přihlaste nebo si vytvořte účet.</p>}
             {mode === 'update' && <p>Nastavte si nové heslo pro {authSession.user.email}.</p>}
             {mode === 'reset' && <p>Pošleme vám odkaz pro nastavení nového hesla.</p>}
           </div>
@@ -476,25 +500,33 @@ export default function AccountPage() {
             {mode === 'register' && <label>Jméno a příjmení<input name="full_name" autoComplete="name" placeholder="Vaše jméno" required /></label>}
             {mode !== 'update' && <label>E-mail<input type="email" name="email" autoComplete="email" placeholder="vas@email.cz" required /></label>}
             {mode !== 'reset' && <PasswordField key={mode} label={mode === 'update' ? 'Nové heslo' : 'Heslo'}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}>
+              {mode === 'login' && <button className="account-text-button" type="button" disabled={busy} onClick={() => switchMode('reset')}>Zapomenuté heslo?</button>}
+            </PasswordField>}
             {mode === 'update' && <PasswordField name="confirmPassword" label="Potvrzení hesla" />}
-            {mode === 'login' && <button className="account-text-button" type="button" onClick={() => switchMode('reset')}>Zapomenuté heslo?</button>}
             {error && <p role="alert" className="account-alert account-error">{error}</p>}
             {message && <p role="status" className="account-alert account-success">{message}</p>}
             <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Chvíli strpení…' : authForms[mode].action}</button>
+            <button type="button" className="account-outline-button account-switch" disabled={busy}
+              onClick={mode === 'update' ? signOut : () => switchMode(mode === 'login' ? 'register' : 'login')}>
+              {mode === 'login' ? 'Vytvořit účet' : mode === 'update' ? 'Odhlásit se' : 'Zpět na přihlášení'}
+            </button>
           </form>
-          <div className="account-switch">
-            {mode === 'login' && <>Ještě nemáte účet? <button onClick={() => switchMode('register')}>Zaregistrovat se</button></>}
-            {mode === 'register' && <>Už účet máte? <button onClick={() => switchMode('login')}>Přihlásit se</button></>}
-            {mode === 'update' && <button disabled={busy} onClick={signOut}>Odhlásit se</button>}
-            {mode === 'reset' && <button onClick={() => switchMode('login')}>Zpět na přihlášení</button>}
-          </div>
           <p className="account-legal">Pokračováním souhlasíte se zpracováním údajů nezbytných pro vedení zákaznického účtu.</p>
         </section>}
       </div>
     </main>
   )
 
+  const feedback = (error || message) && (
+    <div className={error ? 'account-alert account-error' : 'account-alert account-success'}>
+      <span role={error ? 'alert' : 'status'}>{error || message}</span>
+      <button type="button" onClick={() => { setError(''); setMessage('') }}>Zavřít</button>
+    </div>
+  )
+  const addingVehicle = showVehicleForm || !vehicles.length
+  const selectedService = services.find(service => service.id === bookingForm.service)
+  const today = new Date().toLocaleDateString('en-CA')
   return (
     <main className="account-dashboard">
       {loading && ready && <div className="route-progress" aria-label="Aktualizace přehledu" role="status" />}
@@ -506,54 +538,107 @@ export default function AccountPage() {
         </div>
       </header>
       <div className="account-content">
-        <div className="account-welcome">
-          <div><span className="account-kicker">{staff ? 'SPRÁVA PROVOZU' : 'ZÁKAZNICKÝ ÚČET'}</span><h1>{staff ? 'Přehled zakázek.' : <>Váš vůz.<br /><em>Aktuální stav.</em></>}</h1></div>
-          {staff ? <p>Přehled přijatých žádostí a aktuální práce.</p> : ready && (
-            <a className="button-primary" onClick={() => { if (!vehicles.length) setShowVehicleForm(true) }} href={vehicles.length ? '#rezervace' : '#garaz'}>
-              {vehicles.length ? 'Rezervovat termín' : 'Přidat první vozidlo'}
-            </a>
-          )}
-        </div>
-        {error && <p className="account-alert account-error">{error}</p>}
-        {message && <p className="account-alert account-success">{message}</p>}
+        {(staff || !feedbackTarget || (feedbackTarget === 'rezervace' && !vehicles.length)) && feedback && <div className="account-notice">{feedback}</div>}
         {!ready ? <div className="account-loading">Načítání přehledu…</div> : staff ? (
           <StaffDashboard profile={profile} bookings={bookings} vehicles={vehicles} services={services}
             customers={customers} team={team} updates={updates} busy={busy} onStatusChange={changeJobStatus}
-            onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRefresh={loadDashboard} onRoleChange={setUserRole} />
+            onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRoleChange={setUserRole} loading={loading} onRefresh={loadDashboard} />
         ) : (
           <>
-            <section className="account-section" id="garaz">
-              <div className="account-section-title"><div><span>GARÁŽ</span><h2>Vaše vozidla</h2></div><button className="account-outline-button" aria-expanded={showVehicleForm} onClick={() => setShowVehicleForm(!showVehicleForm)}>{showVehicleForm ? 'Zavřít formulář' : 'Přidat vozidlo'}</button></div>
-              {showVehicleForm && <form className="account-inline-form" onSubmit={addVehicle}>
-                <input placeholder="Značka" value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm,make:e.target.value})} required />
-                <input placeholder="Model" value={vehicleForm.model} onChange={e => setVehicleForm({...vehicleForm,model:e.target.value})} required />
-                <select aria-label="Rok výroby" value={vehicleForm.year} onChange={e => setVehicleForm({...vehicleForm,year:e.target.value})}><option value="">Rok výroby</option>{yearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select>
-                <input placeholder="SPZ (volitelné)" value={vehicleForm.registration} onChange={e => setVehicleForm({...vehicleForm,registration:e.target.value})} />
-                <button className="account-submit" disabled={busy}>Uložit vozidlo</button>
-              </form>}
-              <div className="account-vehicle-grid">
-                {vehicles.map(vehicle => <article className="account-vehicle" key={vehicle.id}><div><h3>{vehicle.make} {vehicle.model}</h3><p>{vehicle.year || 'Rok neuveden'} {vehicle.registration ? '· ' + vehicle.registration : ''}</p></div></article>)}
-                {!vehicles.length && <p className="account-empty">Zatím nemáte přidané vozidlo.</p>}
+            <div className="account-welcome">
+              <div>
+                <span className="eyebrow">Zákaznická zóna</span>
+                <h1>Můj účet<span>.</span></h1>
               </div>
-            </section>
-            <section className="account-section" id="rezervace">
-              <div className="account-section-title"><div><span>REZERVACE</span><h2>Požádat o termín</h2></div></div>
-              {!vehicles.length && <a className="account-prerequisite" onClick={() => setShowVehicleForm(true)} href="#garaz">Nejdřív přidejte vozidlo do garáže</a>}
-              <form className="account-booking-form" onSubmit={requestBooking}>
-                <label>Vozidlo<select value={bookingForm.vehicle} onChange={e => setBookingForm({...bookingForm,vehicle:e.target.value})} required><option value="">Vyberte vozidlo</option>{vehicles.map(v => <option key={v.id} value={v.id}>{v.make} {v.model}</option>)}</select></label>
-                <label>Služba<select value={bookingForm.service} onChange={e => setBookingForm({...bookingForm,service:e.target.value})} required><option value="">Vyberte službu</option>{services.map(s => <option key={s.id} value={s.id}>{s.name} · {Math.round(s.estimated_minutes / 60 * 10) / 10} h práce</option>)}</select></label>
-                <label>Datum přistavení<input type="date" value={bookingForm.start.slice(0,10)} onChange={e => setBookingForm(current => ({...current,start:e.target.value ? `${e.target.value}T${current.start.slice(11,16) || '09:00'}` : ''}))} min={new Date().toLocaleDateString('en-CA')} required /></label>
-                <label>Čas přistavení<input type="time" value={bookingForm.start.slice(11,16)} min={bookingForm.start.slice(0,10) === new Date().toLocaleDateString('en-CA') ? new Date().toTimeString().slice(0,5) : undefined} onChange={e => setBookingForm(current => ({...current,start:current.start.slice(0,10) ? `${current.start.slice(0,10)}T${e.target.value}` : current.start}))} required /></label>
-                <label>Poznámka<textarea rows="2" placeholder="Doplňující informace k vozu nebo službě" value={bookingForm.note} onChange={e => setBookingForm({...bookingForm,note:e.target.value})} /></label>
-                <button className="account-submit" disabled={busy || !vehicles.length || !services.length}>Odeslat žádost</button>
-                {!services.length && <p className="account-hint">Služby zatím nejsou v systému nastavené.</p>}
-              </form>
-            </section>
-            <section className="account-section">
-              <div className="account-section-title"><div><span>HISTORIE A PRŮBĚH</span><h2>Vaše zakázky</h2></div></div>
+              <div className="account-actions">
+                <a className="button-primary" href={vehicles.length ? '#rezervace' : '#garaz'}>
+                  {vehicles.length ? 'Rezervovat termín' : 'Přidat první vozidlo'}
+                </a>
+                {bookings.length > 0 && <a className="account-outline-button" href="#zakazky">Moje zakázky</a>}
+              </div>
+            </div>
+            <div className="customer-workspace">
+              <section className="account-section" id="garaz" tabIndex={-1}>
+                <div className="account-section-title">
+                  <h2>Moje garáž</h2>
+                  {vehicles.length > 0 && <button className="account-outline-button" aria-expanded={addingVehicle}
+                    disabled={busy} onClick={() => {
+                      if (feedbackTarget === 'garaz') setError('')
+                      setShowVehicleForm(!showVehicleForm)
+                    }}>
+                    {addingVehicle ? 'Zavřít formulář' : 'Přidat vozidlo'}
+                  </button>}
+                </div>
+                {!vehicles.length && <p className="account-hint">Pro rezervaci termínu nejprve uložte svůj vůz.</p>}
+                {addingVehicle && <form className="account-inline-form" onSubmit={addVehicle}>
+                  <label>Značka<input placeholder="Škoda" value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm,make:e.target.value})} required pattern=".*\S.*" /></label>
+                  <label>Model<input placeholder="Octavia" value={vehicleForm.model} onChange={e => setVehicleForm({...vehicleForm,model:e.target.value})} required pattern=".*\S.*" /></label>
+                  <label>Rok výroby<select value={vehicleForm.year} onChange={e => setVehicleForm({...vehicleForm,year:e.target.value})}><option value="">Neuvedeno</option>{yearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
+                  <label>SPZ (volitelné)<input placeholder="1P2 3456" value={vehicleForm.registration} onChange={e => setVehicleForm({...vehicleForm,registration:e.target.value})} /></label>
+                  {feedbackTarget === 'garaz' && feedback}
+                  <button className="account-submit" disabled={busy}>{busy && feedbackTarget === 'garaz' ? 'Ukládám…' : 'Uložit vozidlo'}</button>
+                </form>}
+                <div className="account-vehicle-grid">
+                  {vehicles.map(vehicle => <article className="account-vehicle" key={vehicle.id}>
+                    <div>
+                      <h3>{vehicle.make} {vehicle.model}</h3>
+                      <p>{[vehicle.year, vehicle.registration].filter(Boolean).join(' · ')}</p>
+                    </div>
+                    <button type="button" className="account-text-button" disabled={busy}
+                      aria-label={`Rezervovat pro ${vehicle.make} ${vehicle.model} ${vehicle.registration || ''}`}
+                      onClick={() => bookVehicle(vehicle.id)}>Rezervovat</button>
+                  </article>)}
+                </div>
+              </section>
+              {vehicles.length > 0 && <section className="account-section" id="rezervace" tabIndex={-1}>
+                <div className="account-section-title"><h2>Nová rezervace</h2></div>
+                <form className="account-booking-form" onSubmit={requestBooking}>
+                  <label>Vozidlo
+                    <select value={bookingForm.vehicle} onChange={e => setBookingForm({...bookingForm, vehicle: e.target.value})} required>
+                      <option value="">Vyberte vozidlo</option>
+                      {vehicles.map(v => <option key={v.id} value={v.id}>{v.make} {v.model}{v.registration && ' · ' + v.registration}</option>)}
+                    </select>
+                  </label>
+                  <label className="booking-service">
+                    <span>Služba
+                      {selectedService && <span className="service-duration">
+                        {new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 }).format(selectedService.estimated_minutes / 60)} h práce
+                      </span>}
+                    </span>
+                    <select value={bookingForm.service} onChange={e => setBookingForm({...bookingForm, service: e.target.value})} required>
+                      <option value="">Vyberte službu</option>
+                      {services.map(service => <option key={service.id} value={service.id}>{service.name}</option>)}
+                    </select>
+                  </label>
+                  <label>Datum přistavení
+                    <input type="date" min={today} value={bookingForm.date} required
+                      onChange={e => setBookingForm({...bookingForm, date: e.target.value, time: bookingForm.time || '09:00'})} />
+                  </label>
+                  <label>Čas přistavení
+                    <input type="time" value={bookingForm.time} required
+                      min={bookingForm.date === today ? new Date().toTimeString().slice(0,5) : undefined}
+                      onChange={e => setBookingForm({...bookingForm, time: e.target.value})} />
+                  </label>
+                  <label>Poznámka<textarea rows="2" placeholder="Doplňující informace k vozu nebo službě" value={bookingForm.note} onChange={e => setBookingForm({...bookingForm,note:e.target.value})} /></label>
+                  {feedbackTarget === 'rezervace' && feedback}
+                  <button className="account-submit" disabled={busy || !services.length}>
+                    {busy && feedbackTarget === 'rezervace' ? 'Odesílám…' : 'Odeslat žádost'}
+                  </button>
+                  {!services.length && <p className="account-hint">Služby zatím nejsou v systému nastavené.</p>}
+                </form>
+              </section>}
+            </div>
+            <section className="account-section" id="zakazky" tabIndex={-1}>
+              <div className="account-section-title">
+                <h2>Moje zakázky <b>{bookings.length}</b></h2>
+                <button className="account-outline-button" disabled={busy || loading}
+                  onClick={() => { setFeedbackTarget(''); loadDashboard() }}>Obnovit přehled</button>
+              </div>
               <div className="customer-booking-list">
                 {bookings.map(booking => {
                   const update = newestUpdate[booking.id]
+                  const vehicle = vehicles.find(v => v.id === booking.vehicle_id)
+                  const service = services.find(s => s.id === booking.service_id)
                   const currentStatus = booking.status === 'rescheduled'
                     ? (latestProgressStatus[booking.id] || 'confirmed')
                     : booking.status
@@ -561,10 +646,18 @@ export default function AccountPage() {
                   const completed = currentStatus === 'completed'
                   const progressPercent = completed ? 100 : Math.max(0, currentStep) / (progressSteps.length - 1) * 100
                   return <article className="customer-booking" key={booking.id}>
-                    <div className="customer-booking-head"><div><span className="account-kicker">{statusLabels[booking.status] || booking.status}</span><h3>{vehicles.find(v => v.id === booking.vehicle_id)?.make} {vehicles.find(v => v.id === booking.vehicle_id)?.model}</h3><p>{localDate(booking.start_at)} · Předpokládané dokončení: {localDate(booking.estimated_end_at)}</p></div><span className={`booking-status-dot ${booking.status === 'cancelled' ? 'is-cancelled' : completed ? 'is-complete' : ''}`} /></div>
-                    {booking.status === 'cancelled' ? (
-                      <div className="booking-exception">Tato zakázka byla zrušena. Pokud chcete domluvit nový termín, kontaktujte nás.</div>
-                    ) : (
+                    <div className="customer-booking-head">
+                      <div>
+                        <span className={`staff-status status-${booking.status}`}>{statusLabels[booking.status] || booking.status}</span>
+                        <h3>{vehicle ? `${vehicle.make} ${vehicle.model}` : 'Vozidlo'}</h3>
+                        {service && <p>{service.name}</p>}
+                        <p>Přistavení {localDate(booking.start_at)} · Odhad dokončení {localDate(booking.estimated_end_at)}</p>
+                      </div>
+                      {(completed || booking.status === 'cancelled') && vehicle && service &&
+                        <button className="account-outline-button" disabled={busy}
+                          onClick={() => bookVehicle(vehicle.id, service.id)}>Rezervovat znovu</button>}
+                    </div>
+                    {booking.status !== 'cancelled' && (
                       <>
                         {booking.status === 'rescheduled' && <div className="booking-exception">U zakázky se mění termín. Aktuální průběh níže vychází z posledního potvrzeného kroku.</div>}
                         <div className="booking-progress-visual">
@@ -582,10 +675,10 @@ export default function AccountPage() {
                         </div>
                       </>
                     )}
-                    {update?.message && <p className="booking-update">{update.message}</p>}
+                    {update?.message && update.message !== statusLabels[booking.status] && <p className="booking-update">{update.message}</p>}
                   </article>
                 })}
-                {!bookings.length && <p className="account-empty">Zatím nemáte žádné zakázky. O termín můžete požádat výše.</p>}
+                {!bookings.length && <p className="account-empty">Zatím nemáte žádné zakázky.</p>}
               </div>
             </section>
           </>
