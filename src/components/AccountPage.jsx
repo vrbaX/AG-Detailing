@@ -266,6 +266,13 @@ export default function AccountPage() {
     return () => { dashboardRequest.current++ }
   }, [session?.user?.id])
 
+  function hideStaffWorkspace() {
+    // Never paint a customer view with rows retained from the former staff role.
+    setReadyFor(null)
+    setBookings([]); setVehicles([]); setUpdates([]); setCustomers({}); setTeam([])
+    setError(''); setMessage('')
+  }
+
   async function loadDashboard() {
     const request = ++dashboardRequest.current
     setLoading(true)
@@ -274,6 +281,7 @@ export default function AccountPage() {
     const { data: profileData, error: profileError } = await supabase
       .from('profiles').select('id, full_name, phone, role').eq('id', userId).single()
     if (request !== dashboardRequest.current) return
+    if (['admin', 'employee'].includes(profile?.role) && profile.role !== profileData?.role) hideStaffWorkspace()
     if (profileError) setError(getFriendlyError(profileError, 'profile'))
     setProfile(profileData)
 
@@ -464,12 +472,32 @@ export default function AccountPage() {
     return true
   }
 
-  async function setUserRole(userId, role) {
-    setBusy(true); setError('')
-    const { error: roleError } = await supabase.rpc('admin_set_user_role', { p_user_id: userId, p_role: role })
-    if (roleError) setError(getFriendlyError(roleError, 'profile'))
-    else { setMessage(role === 'employee' ? 'Uživatel byl přidán do týmu.' : 'Role uživatele byla změněna.'); await loadDashboard() }
-    setBusy(false)
+  async function setUserRole(userId, role, confirmedJobs = null) {
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const { error } = confirmedJobs && role === 'customer'
+        ? await supabase.rpc('admin_demote_employee', { p_user_id: userId, p_expected_booking_ids: confirmedJobs })
+        : await supabase.rpc('admin_set_user_role', { p_user_id: userId, p_role: role })
+      if (error) {
+        const reason = String(error.message || '').toLowerCase()
+        if (reason.includes('reassign or complete') || reason.includes('assignments changed') || reason.includes('not an active employee')) {
+          await loadDashboard()
+          return { kind: 'blocked', text: 'Přiřazení zakázek se změnilo. Zkontrolujte přehled a zvolte roli znovu.' }
+        }
+        if (reason.includes('only administrators') || reason.includes('their own role') || reason.includes('administrator roles cannot')) {
+          return { kind: 'error', text: 'Tuto roli nelze změnit. Spravovat zákazníky a zaměstnance může pouze administrátor.' }
+        }
+        if (reason.includes('user profile not found')) return { kind: 'error', text: 'Účet už není dostupný. Obnovte přehled.' }
+        if (error.code === '42501' || /fetch|network/.test(reason)) return { kind: 'error', text: getFriendlyError(error) }
+        return { kind: 'error', text: 'Změnu role se nepodařilo uložit. Obnovte přehled a zkuste to znovu.' }
+      }
+      // The server accepted the change. Update the row without resetting the admin’s filters.
+      setTeam(current => current.map(person => person.id === userId ? { ...person, role } : person))
+      await loadDashboard()
+      return { kind: 'success', text: `Nová role: ${roleLabels[role]}.` }
+    } catch {
+      return { kind: 'error', text: 'Změnu se nepodařilo ověřit. Zkontrolujte připojení a obnovte přehled.' }
+    } finally { setBusy(false) }
   }
 
   async function signOut() {
@@ -483,24 +511,42 @@ export default function AccountPage() {
   const staff = ['admin', 'employee'].includes(currentProfile?.role)
   useEffect(() => {
     if (!ready || !staff) return undefined
-    // Other employees' jobs do not emit Realtime events to this account. Revalidate only
-    // the contact-free calendar, without resetting the queue or its active forms.
-    let lastCheck = Date.now()
-    function refreshVisibleCalendar() {
+    // Losing an assignment can also remove the row from Realtime. Use the existing
+    // calendar refresh to recheck this user's role without disturbing active forms.
+    const { id, role } = currentProfile
+    let disposed = false
+    let checking = false
+    let lastCheck = 0
+    let lastCalendarCheck = Date.now()
+    async function refreshVisibleCalendar() {
       const now = Date.now()
-      if (document.visibilityState !== 'visible' || now - lastCheck < 10_000) return
+      if (checking || document.visibilityState !== 'visible' || now - lastCheck < 1_000) return
       lastCheck = now
-      setCalendarRevision(value => value + 1)
+      checking = true
+      try {
+        const { data, error } = await supabase.from('profiles').select('role').eq('id', id).single()
+        if (disposed) return
+        if ((!error && data?.role !== role) || error?.code === 'PGRST116') {
+          hideStaffWorkspace()
+          await loadDashboard()
+        } else if (now - lastCalendarCheck >= 10_000) {
+          lastCalendarCheck = now
+          setCalendarRevision(value => value + 1)
+        }
+      } catch {
+        // A temporary outage is not a role change. Retry on the next visible refresh.
+      } finally { checking = false }
     }
     const timer = window.setInterval(refreshVisibleCalendar, 60_000)
     document.addEventListener('visibilitychange', refreshVisibleCalendar)
     window.addEventListener('focus', refreshVisibleCalendar)
     return () => {
+      disposed = true
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refreshVisibleCalendar)
       window.removeEventListener('focus', refreshVisibleCalendar)
     }
-  }, [ready, staff, currentProfile?.id])
+  }, [ready, staff, currentProfile?.id, currentProfile?.role, supabase])
   const featuredBooking = useMemo(() => currentProfile?.role === 'customer' ? priorityBooking(bookings) : null, [currentProfile?.role, bookings])
   const featuredVehicle = featuredBooking && vehicles.find(vehicle => vehicle.id === featuredBooking.vehicle_id)
   const featuredService = featuredBooking && services.find(service => service.id === featuredBooking.service_id)

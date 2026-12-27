@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import RoleDemotionDialog from './RoleDemotionDialog'
 import ReservationCloseDialog from './ReservationCloseDialog'
 import { nextJobAction, statusLabels as labels } from '../lib/bookingStatus'
 
@@ -89,7 +90,8 @@ function JobCard({
         </div>
         {booking.customer_note && <p className="staff-booking-note">Poznámka zákazníka · {booking.customer_note}</p>}
         <p className="staff-assignment-line">
-          {booking.assigned_employee_id ? `Přiřazeno: ${assignedEmployeeName}` : 'Zatím nepřiřazeno'}
+          {booking.assigned_employee_id ? `Přiřazeno: ${assignedEmployeeName}` :
+            admin && !closed && !['pending', 'confirmed'].includes(booking.status) ? 'Ve správě administrátora' : 'Zatím nepřiřazeno'}
         </p>
         {lastDateChange && (
           <div className="staff-date-change">
@@ -257,6 +259,17 @@ export default function StaffDashboard({
   const [searchTerm, setSearchTerm] = useState('')
   const [searchScope, setSearchScope] = useState('all')
   const [queueChoice, setQueueChoice] = useState(null)
+  const [roleNotice, setRoleNotice] = useState(null)
+  const [demotion, setDemotion] = useState(null)
+  const openAssignments = useMemo(() => {
+    const byEmployee = new Map()
+    for (const booking of bookings) {
+      if (!booking.assigned_employee_id || isClosed(booking)) continue
+      if (!byEmployee.has(booking.assigned_employee_id)) byEmployee.set(booking.assigned_employee_id, [])
+      byEmployee.get(booking.assigned_employee_id).push(booking.id)
+    }
+    return byEmployee
+  }, [bookings])
   const employees = useMemo(() => team.filter((p) => p.role === 'employee'), [team])
   const available = useMemo(
     () => bookings.filter((b) => b.status === 'confirmed' && !b.assigned_employee_id),
@@ -360,6 +373,37 @@ export default function StaffDashboard({
       updates={updates}
     />
   )
+  async function changeRole(person, role, confirmedJobs = null) {
+    setRoleNotice({ id: person.id, kind: 'pending', text: 'Ukládám změnu role…' })
+    const result = await onRoleChange(person.id, role, confirmedJobs)
+    setRoleNotice({ id: person.id, name: person.full_name || person.email || 'Účet', handedOff: confirmedJobs, ...result })
+  }
+  function selectRole(person, role, trigger) {
+    const assigned = openAssignments.get(person.id)
+    if (person.role === 'employee' && role === 'customer' && assigned?.length) {
+      setRoleNotice(null)
+      setDemotion({ person, trigger, jobs: [...assigned].sort() })
+    } else changeRole(person, role)
+  }
+  const currentJobs = demotion && (openAssignments.get(demotion.person.id) || [])
+  const staleDemotion = demotion && (getEmployee(demotion.person.id)?.role !== 'employee' ||
+    currentJobs.length !== demotion.jobs.length || currentJobs.some(id => !demotion.jobs.includes(id)))
+  const roleFeedback = roleNotice && (
+    <div className="staff-role-feedback">
+      <p className={`account-alert ${roleNotice.kind === 'success' ? 'account-success' : roleNotice.kind === 'pending' ? '' : 'account-error'}`}
+        role={['error', 'blocked'].includes(roleNotice.kind) ? 'alert' : 'status'}>
+        {roleNotice.name ? `${roleNotice.name}: ` : ''}{roleNotice.text}
+      </p>
+      {roleNotice.kind === 'success' && roleNotice.handedOff && <button type="button" className="account-text-button" onClick={() => {
+        setSearchTerm(''); setSearchScope('bookings'); setQueueChoice('all')
+        requestAnimationFrame(() => {
+          const first = document.getElementById(`zakazka-${roleNotice.handedOff[0]}`) || document.getElementById('zakazky')
+          first?.focus({ preventScroll: true })
+          first?.scrollIntoView({ block: 'start' })
+        })
+      }}>Přejít na přehled zakázek</button>}
+    </div>
+  )
   function openPriority() {
     // Let the explicit shortcut reveal its target even when search is active.
     setSearchTerm('')
@@ -411,6 +455,13 @@ export default function StaffDashboard({
           ))}
         </div>
       </section>
+      {admin && demotion && <RoleDemotionDialog request={demotion} busy={busy || loading} stale={staleDemotion}
+        onDismiss={() => setDemotion(null)}
+        onConfirm={() => {
+          if (busy || loading || staleDemotion) return
+          setDemotion(null)
+          changeRole(demotion.person, 'customer', demotion.jobs)
+        }} />}
       {children}
       {admin && (
         <section className="account-section staff-search-section">
@@ -479,7 +530,8 @@ export default function StaffDashboard({
               {normalizedSearch ? 'Nalezené účty' : 'Tým a oprávnění'}&nbsp;<b>{visibleTeam.length}</b>
             </h2>
           </div>
-          <p className="staff-section-description">Před odebráním zaměstnance přeřaďte jeho aktivní zakázky.</p>
+          <p className="staff-section-description">Při změně zaměstnance na zákazníka můžete předat jeho otevřené zakázky zpět do správy dílny.</p>
+          {roleNotice && !visibleTeam.some(person => person.id === roleNotice.id) && roleFeedback}
           <div className="staff-team-list">
             {visibleTeam.map((person) => (
               <article className="staff-team-row" key={person.id}>
@@ -496,8 +548,9 @@ export default function StaffDashboard({
                     <span>Role</span>
                     <select
                       value={person.role}
-                      onChange={(e) => onRoleChange(person.id, e.target.value)}
-                      disabled={busy}
+                      aria-label={`Role účtu: ${person.full_name || person.email || person.id}`}
+                      onChange={(e) => selectRole(person, e.target.value, e.currentTarget)}
+                      disabled={busy || loading}
                     >
                       <option value="customer">Zákazník</option>
                       <option value="employee">Zaměstnanec</option>
@@ -506,6 +559,7 @@ export default function StaffDashboard({
                 ) : (
                   <span className="staff-admin-label">Admin</span>
                 )}
+                {roleNotice?.id === person.id && roleFeedback}
               </article>
             ))}
             {!visibleTeam.length && (

@@ -305,6 +305,7 @@
 .staff-team-person small, .staff-date-change small { display:block; margin-top:4px }
 .staff-team-person small, .staff-booking small, .staff-job-locked { color:#adb3b5; font-size:13px; line-height:1.6 }
 .staff-role-control { min-width:160px }
+.staff-role-feedback { flex:1 0 100%; min-width:0; overflow-wrap:anywhere }
 .staff-booking {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,28%); gap:24px; align-items:start;
 }
