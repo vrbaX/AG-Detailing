@@ -6,6 +6,7 @@ import { getSupabase, supabaseConfigured } from '../lib/supabase'
 import { accountCallback, clearAuthLink, readAuthLink } from '../lib/authLinks'
 import { statusLabels } from '../lib/bookingStatus'
 import StaffDashboard from './StaffDashboard'
+import ReservationCalendar from './ReservationCalendar'
 import { animateChange } from '../lib/navigation'
 
 const accountRedirect = accountCallback(import.meta.env.VITE_SITE_URL)
@@ -78,6 +79,17 @@ async function fetchAllRows(buildQuery, pageSize = 500) {
   return { data: rows, error: null }
 }
 
+// The workshop calendar uses only the staff-authorized, contact-free projection, never queue rows.
+async function loadReservationMonth(from, until, signal) {
+  const { data, error } = await fetchAllRows(() => {
+    const query = getSupabase().rpc('staff_reservation_calendar', { p_from: from, p_until: until })
+      .order('start_at').order('estimated_end_at').order('status').order('service_name')
+    return signal ? query.abortSignal(signal) : query
+  })
+  if (error) throw error
+  return data
+}
+
 function PasswordField({ label, name = 'password', autoComplete = 'new-password', children }) {
   const id = useId()
   const [visible, setVisible] = useState(false)
@@ -132,6 +144,7 @@ export default function AccountPage() {
   const [vehicles, setVehicles] = useState([])
   const [services, setServices] = useState([])
   const [bookings, setBookings] = useState([])
+  const [calendarRevision, setCalendarRevision] = useState(0)
   const [updates, setUpdates] = useState([])
   const [customers, setCustomers] = useState({})
   const [team, setTeam] = useState([])
@@ -226,14 +239,14 @@ export default function AccountPage() {
   }, [ready, profile, vehicles.length, bookingIntent])
 
   useEffect(() => {
-    if (!session?.user || !['admin','employee'].includes(profile?.role)) return undefined
+    if (!session?.user || profile?.id !== session.user.id || !['admin', 'employee'].includes(profile.role)) return undefined
     const channel = supabase.channel(`staff-bookings-${session.user.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => {
         loadDashboard()
       })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
-  }, [session?.user?.id, profile?.role])
+  }, [session?.user?.id, profile?.id, profile?.role])
 
   useEffect(() => {
     if (!session?.user) {
@@ -300,6 +313,7 @@ export default function AccountPage() {
       const { data: people, error: peopleError } = await fetchAllRows(() => supabase.from('profiles').select('id, full_name, phone, email, role, created_at').order('created_at', { ascending: false }).order('id', { ascending: true }))
       if (request !== dashboardRequest.current) return
       if (peopleError) setError(getFriendlyError(peopleError, 'profile'))
+      setCalendarRevision(value => value + 1)
       setTeam(people || [])
       setCustomers(Object.fromEntries((people || []).map(person => [person.id, person])))
     } else { setTeam([]); setCustomers({}) }
@@ -467,6 +481,26 @@ export default function AccountPage() {
   const currentProfile = profile && profile.id === session?.user?.id ? profile : null
   const roleLabel = Object.hasOwn(roleLabels, currentProfile?.role) ? roleLabels[currentProfile.role] : null
   const staff = ['admin', 'employee'].includes(currentProfile?.role)
+  useEffect(() => {
+    if (!ready || !staff) return undefined
+    // Other employees' jobs do not emit Realtime events to this account. Revalidate only
+    // the contact-free calendar, without resetting the queue or its active forms.
+    let lastCheck = Date.now()
+    function refreshVisibleCalendar() {
+      const now = Date.now()
+      if (document.visibilityState !== 'visible' || now - lastCheck < 10_000) return
+      lastCheck = now
+      setCalendarRevision(value => value + 1)
+    }
+    const timer = window.setInterval(refreshVisibleCalendar, 60_000)
+    document.addEventListener('visibilitychange', refreshVisibleCalendar)
+    window.addEventListener('focus', refreshVisibleCalendar)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshVisibleCalendar)
+      window.removeEventListener('focus', refreshVisibleCalendar)
+    }
+  }, [ready, staff, currentProfile?.id])
   const featuredBooking = useMemo(() => currentProfile?.role === 'customer' ? priorityBooking(bookings) : null, [currentProfile?.role, bookings])
   const featuredVehicle = featuredBooking && vehicles.find(vehicle => vehicle.id === featuredBooking.vehicle_id)
   const featuredService = featuredBooking && services.find(service => service.id === featuredBooking.service_id)
@@ -577,7 +611,9 @@ export default function AccountPage() {
         ) : staff ? (
           <StaffDashboard profile={currentProfile} bookings={bookings} vehicles={vehicles} services={services}
             customers={customers} team={team} updates={updates} busy={busy} onStatusChange={changeJobStatus}
-            onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRoleChange={setUserRole} loading={loading} onRefresh={loadDashboard} />
+            onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRoleChange={setUserRole} loading={loading} onRefresh={loadDashboard}>
+            <ReservationCalendar key={currentProfile.id} role={currentProfile.role} loadMonth={loadReservationMonth} refreshKey={calendarRevision} />
+          </StaffDashboard>
         ) : (
           <>
             <div className="account-welcome">

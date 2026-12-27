@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import ReservationCloseDialog from './ReservationCloseDialog'
 import { nextJobAction, statusLabels as labels } from '../lib/bookingStatus'
 
 const statuses = Object.keys(labels)
@@ -6,9 +7,9 @@ const roleLabels = { customer: 'Zákazník', employee: 'Zaměstnanec', admin: 'A
 const isClosed = (booking) => ['completed', 'cancelled'].includes(booking.status)
 const vehicleName = (booking, vehicle) =>
   [vehicle?.make, vehicle?.model].filter(Boolean).join(' ') || booking.guest_vehicle || 'Vozidlo'
-const date = (value) =>
+const date = (value, timeZone) =>
   value
-    ? new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+    ? new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(value))
     : 'Není stanoveno'
 
 function JobCard({
@@ -21,6 +22,7 @@ function JobCard({
   updates = [],
   profile,
   busy,
+  refreshing,
   onStatusChange,
   onClaim,
   onAssign,
@@ -32,6 +34,15 @@ function JobCard({
   const canClaim = profile.role === 'employee' && booking.status === 'confirmed' && !booking.assigned_employee_id
   const [showDateEditor, setShowDateEditor] = useState(false)
   const [savingDate, setSavingDate] = useState(false)
+  const [closeRequest, setCloseRequest] = useState(null)
+  function requestStatus(status, trigger) {
+    if (busy || status === booking.status) return
+    if (admin && (status === 'completed' || status === 'cancelled')) {
+      setCloseRequest({ status, previousStatus: booking.status, trigger })
+      return
+    }
+    onStatusChange(booking, status)
+  }
   const lastDateChange = updates.find(
     (item) => item.booking_id === booking.id && item.message?.includes('změnil termín přistavení'),
   )
@@ -97,7 +108,7 @@ function JobCard({
             className="account-submit"
             type="button"
             disabled={busy}
-            onClick={() => onStatusChange(booking, next.status)}
+            onClick={(event) => requestStatus(next.status, event.currentTarget)}
           >
             {next.label}
           </button>
@@ -130,7 +141,7 @@ function JobCard({
             )}
             <label>
               Stav zakázky
-              <select value={booking.status} onChange={(e) => onStatusChange(booking, e.target.value)} disabled={busy}>
+              <select value={booking.status} onChange={(e) => requestStatus(e.target.value, e.currentTarget)} disabled={busy}>
                 {statuses.map((status) => (
                   <option key={status} value={status}>
                     {labels[status]}
@@ -138,6 +149,12 @@ function JobCard({
                 ))}
               </select>
             </label>
+            {!closed && (
+              <button type="button" className="account-outline-button reservation-close-trigger"
+                disabled={busy || refreshing} aria-haspopup="dialog" onClick={(event) => requestStatus('completed', event.currentTarget)}>
+                Uzavřít rezervaci
+              </button>
+            )}
             {['pending', 'confirmed', 'rescheduled'].includes(booking.status) && (
               <div className="staff-reschedule">
                 <button
@@ -201,11 +218,25 @@ function JobCard({
           <span className="staff-job-locked">Čeká na potvrzení administrátorem</span>
         )}
       </div>
+      {admin && closeRequest && (
+        <ReservationCloseDialog
+          request={closeRequest}
+          bookingLabel={`${vehicleName(booking, vehicle)} · ${booking.start_at ? date(booking.start_at, 'Europe/Prague') + ' (čas v Praze)' : 'Termín není stanoven'} · #${booking.id.slice(0, 8).toUpperCase()}`}
+          busy={busy || refreshing}
+          statusChanged={booking.status !== closeRequest.previousStatus}
+          onDismiss={() => setCloseRequest(null)}
+          onConfirm={() => {
+            setCloseRequest(null)
+            if (!busy && !refreshing && booking.status === closeRequest.previousStatus) onStatusChange(booking, closeRequest.status)
+          }}
+        />
+      )}
     </article>
   )
 }
 
 export default function StaffDashboard({
+  children,
   profile,
   bookings,
   vehicles,
@@ -321,6 +352,7 @@ export default function StaffDashboard({
       employees={employees}
       profile={profile}
       busy={busy}
+      refreshing={loading}
       onStatusChange={onStatusChange}
       onClaim={onClaim}
       onAssign={onAssign}
@@ -352,6 +384,7 @@ export default function StaffDashboard({
           <h1>{admin ? 'Přehled dílny' : 'Moje směna'}<span>.</span></h1>
         </div>
         <div className="account-actions">
+          {children && <a className="account-outline-button" href="#kalendar-rezervaci">Kalendář rezervací</a>}
           <button className="account-outline-button" type="button" onClick={onRefresh} disabled={busy || loading}>
             {loading ? 'Aktualizuji…' : 'Obnovit přehled'}
           </button>
@@ -378,6 +411,7 @@ export default function StaffDashboard({
           ))}
         </div>
       </section>
+      {children}
       {admin && (
         <section className="account-section staff-search-section">
           <div className="staff-search-field">
