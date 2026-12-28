@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Brand } from './Navbar'
 import { ContactDetails } from './ContactDetails'
-import GuestBookingForm from './GuestBookingForm'
+import BookingForm from './BookingForm'
 import { quoteParams, services, vehicleSizes, conditions } from '../lib/calculator'
 import { extraCost, formatPrice, presets, readReservation, reservationParams } from '../lib/reservation'
 import '../reservation.css'
+
+const AccountBookingForm = lazy(() => import('./AccountBookingForm'))
 
 function currentPlan() {
   return readReservation(new URLSearchParams(location.search))
@@ -100,7 +102,8 @@ function CareEstimate({ plan }) {
   )
 }
 
-function WebBooking({ plan, update, busy, onBusy, onSent }) {
+function WebBooking({ plan, update, busy, onBusy, onSent, fromAccount }) {
+  const Form = fromAccount ? AccountBookingForm : BookingForm
   function choosePreset(preset) {
     update({ preset, indices: Array.from({ length: preset.count }, (_, index) => index) })
   }
@@ -152,13 +155,16 @@ function WebBooking({ plan, update, busy, onBusy, onSent }) {
         </fieldset>
         <p className="reserve-pricing-note">Konečnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu.</p>
       </section>
-      <GuestBookingForm plan={plan} busy={busy} onBusy={onBusy} onSent={onSent} />
+      <Suspense fallback={<p role="status">Načítám rezervaci…</p>}>
+        <Form plan={plan} busy={busy} onBusy={onBusy} onSent={onSent} />
+      </Suspense>
       <ContactDetails />
     </div>
   )
 }
 
 export default function ReservationPage() {
+  const fromAccount = new URLSearchParams(location.search).get('ucet') === '1'
   const [plan, setPlan] = useState(currentPlan)
   const method = plan.method || 'web'
   const [busy, setBusy] = useState(false)
@@ -181,6 +187,7 @@ export default function ReservationPage() {
   function update(changes) {
     if (busy) return
     const params = reservationParams({ ...plan, ...changes })
+    if (fromAccount) params.set('ucet', '1')
     if (changes.service) params.delete('volby')
     // Keep only calculator and option IDs in the URL, never customer data.
     const action = changes.method && changes.method !== method ? 'pushState' : 'replaceState'
@@ -206,7 +213,7 @@ export default function ReservationPage() {
       <header>
         <div className="wrap">
           <Brand href="/" />
-          <a className="text-link" href={`/?${quoteParams(plan)}#kalkulacka`}>Zpět na kalkulaci</a>
+          {fromAccount ? <a className="text-link" href="/ucet">Zpět do účtu</a> : <a className="text-link" href={`/?${quoteParams(plan)}#kalkulacka`}>Zpět na kalkulaci</a>}
         </div>
       </header>
       <section className="reserve-hero">
@@ -214,7 +221,7 @@ export default function ReservationPage() {
           <img src="/images/polish.webp" alt="" fetchPriority="high" />
         </div>
         <div className="wrap">
-          <span className="eyebrow">Stříbro · Bez registrace</span>
+          <span className="eyebrow">Stříbro · {fromAccount ? 'Můj účet' : 'Bez registrace'}</span>
           <h1>Rezervace<span>.</span></h1>
         </div>
       </section>
@@ -237,14 +244,15 @@ export default function ReservationPage() {
                 <p>{plan.service.name} · {sent.date.split('-').reverse().join('. ')} v {sent.time}</p>
                 <p>Odhad celkem {formatPrice(plan.total)}</p>
                 <p>Termín zatím není potvrzený. Zavoláme vám a domluvíme podrobnosti.</p>
-                <a className="text-link" href="/">Zpět na úvod</a>
+                {fromAccount ? <a className="text-link" href="/ucet#zakazky">Moje zakázky</a> :
+                  <a className="text-link" href="/">Zpět na úvod</a>}
               </div>
               <ContactDetails />
             </section>
           ) : <>
             <Quote plan={plan} update={update} busy={busy} />
             <div hidden={method !== 'web'}>
-              <WebBooking plan={plan} update={update} busy={busy} onBusy={setBusy}
+              <WebBooking fromAccount={fromAccount} plan={plan} update={update} busy={busy} onBusy={setBusy}
                 onSent={result => {
                   setSent(result)
                   requestAnimationFrame(() => document.getElementById('reserve-content')?.scrollIntoView())

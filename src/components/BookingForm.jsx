@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { formatPrice } from '../lib/reservation'
 import { guestRequest, submitGuestBooking } from '../lib/guestBooking'
 
-export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
+export default function BookingForm({ plan, busy, onBusy, onSent, account, onSubmit }) {
   const [error, setError] = useState('')
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date())
 
@@ -15,7 +15,7 @@ export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
       setError('Zadejte telefon s 9 až 15 číslicemi, případně s předvolbou.')
       return
     }
-    if (fields.email.trim() && !/^[^@\s]+@[^@\s]+[.][^@\s]+$/.test(fields.email.trim())) {
+    if (fields.email?.trim() && !/^[^@\s]+@[^@\s]+[.][^@\s]+$/.test(fields.email.trim())) {
       event.currentTarget.elements.email.closest('details').open = true
       setError('Zadejte platný e-mail nebo toto pole ponechte prázdné.')
       return
@@ -23,7 +23,8 @@ export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
     setError('')
     onBusy(true)
     try {
-      await submitGuestBooking(guestRequest(plan, fields))
+      if (account) await onSubmit(plan, fields)
+      else await submitGuestBooking(guestRequest(plan, fields))
       onSent({ date: fields.date, time: fields.time })
     } catch (reason) {
       setError(reason.message)
@@ -39,16 +40,27 @@ export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
         <h2>Termín a kontakt<span>.</span></h2>
       </div>
       <p>Navrhněte čas přistavení. Termín potvrdíme telefonicky.</p>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy} className={account ? 'reserve-account-fields' : undefined}>
+        {account && <label className="reserve-wide">Vůz z garáže
+          <select name="vehicleId" required defaultValue={history.state?.vehicleId || (account.vehicles.length === 1 ? account.vehicles[0].id : '')}
+            onChange={event => history.replaceState({ ...history.state, vehicleId: event.target.value }, '')}>
+            <option value="">Vyberte vůz</option>
+            {account.vehicles.map(car => <option key={car.id} value={car.id}>
+              {car.make} {car.model}{car.registration && ' · ' + car.registration}
+            </option>)}
+          </select>
+        </label>}
         <label>Datum<input required name="date" type="date" min={today} /></label>
         <label>Čas přistavení<input required name="time" type="time" /></label>
-        <label>Jméno a příjmení
+        {!account && <label>Jméno a příjmení
           <input required name="name" autoComplete="name" placeholder="Jan Novák" maxLength={100} pattern=".*\S.*" />
+        </label>}
+        <label className={account ? 'reserve-wide' : undefined}>Telefon
+          <input required name="phone" defaultValue={account?.phone || ''} type="tel" autoComplete="tel" placeholder="+420 123 456 789" maxLength={30} />
         </label>
-        <label>Telefon
-          <input required name="phone" type="tel" autoComplete="tel" placeholder="+420 123 456 789" maxLength={30} />
-        </label>
-        <details className="reserve-wide">
+        {account ? <label className="reserve-wide">Poznámka (volitelné)
+          <textarea name="note" rows="2" maxLength={700} />
+        </label> : <details className="reserve-wide">
           <summary><span>E-mail, vůz a poznámka</span> <small>Volitelné</small></summary>
           <label>E-mail
             <input name="email" type="email" onInvalid={event => { event.target.closest('details').open = true }} autoComplete="email" maxLength={254} />
@@ -59,7 +71,7 @@ export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
           <label>Poznámka
             <textarea name="note" rows="2" maxLength={700} />
           </label>
-        </details>
+        </details>}
       </fieldset>
       {!plan.indices.length && <p role="status">Vyberte alespoň jednu položku péče.</p>}
       {error && <p role="alert">{error}</p>}

@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react'
+import { getSupabase } from '../lib/supabase'
+import { accountRequest } from '../lib/accountBooking'
+import { reservationParams } from '../lib/reservation'
+import BookingForm from './BookingForm'
+
+async function loadGarage(client, id) {
+  const [profile, vehicles, services] = await Promise.all([
+    client.from('profiles').select('phone').eq('id', id).single(),
+    client.from('vehicles').select('id, make, model, registration').eq('owner_id', id).order('created_at', { ascending: false }),
+    client.from('service_catalog').select('id, name').eq('active', true).order('sort_order').order('id'),
+  ])
+  if (profile.error || vehicles.error || services.error) throw new Error()
+  return { phone: profile.data.phone, vehicles: vehicles.data, services: services.data }
+}
+
+export default function AccountBookingForm(props) {
+  const [account, setAccount] = useState(null)
+  const [error, setError] = useState('')
+  const client = getSupabase()
+
+  useEffect(() => {
+    let active = true
+    let owner
+    function unavailable(message) {
+      if (!active) return
+      setAccount(null)
+      setError(message)
+    }
+    const signIn = 'Pro rezervaci z garáže se prosím znovu přihlaste.'
+    if (!client) {
+      unavailable(signIn)
+      return
+    }
+    const { data: listener } = client.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT' || (owner && session?.user.id !== owner)) {
+        unavailable(signIn)
+        active = false
+      }
+    })
+    async function load() {
+      const { data } = await client.auth.getSession()
+      owner = data.session?.user.id
+      if (!owner) return unavailable(signIn)
+      const garage = await loadGarage(client, owner)
+      if (!garage.vehicles.length) return unavailable('Nejdřív si do garáže přidejte vůz, nebo rezervujte bez účtu.')
+      if (active) setAccount(garage)
+    }
+    load().catch(() => unavailable('Garáž se nepodařilo načíst. Vraťte se do účtu a zkuste to znovu.'))
+    return () => {
+      active = false
+      listener.subscription.unsubscribe()
+    }
+  }, [client])
+
+  async function submit(plan, fields) {
+    const { error } = await client.rpc('request_booking', accountRequest(plan, fields, account))
+    if (error) {
+      const messages = {
+        'This time is no longer available': 'Tento termín už je obsazený. Vyberte prosím jiný.',
+        'Choose a future start time': 'Vyberte datum a čas v budoucnosti.',
+        'Vehicle not found': 'Vůz už není v garáži. Vyberte prosím jiný.',
+        'Service is unavailable': 'Tato služba není dostupná. Vyberte prosím jinou.',
+      }
+      throw new Error(messages[error.message] || 'Žádost se nepodařilo potvrdit. Zkontrolujte své zakázky v účtu.')
+    }
+  }
+
+  if (account) return <BookingForm {...props} account={account} onSubmit={submit} />
+  return (
+    <section className="reserve-options" id="termin" tabIndex={-1}>
+      <p role="status">{error || 'Načítám garáž…'}</p>
+      {error && <div className="reserve-retry">
+        <a className="button-primary" href="/ucet#garaz">Do mého účtu</a>
+        <a className="text-link" href={'/rezervace?' + reservationParams(props.plan)}>Rezervovat bez účtu</a>
+      </div>}
+    </section>
+  )
+}

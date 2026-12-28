@@ -165,13 +165,15 @@
   pointer-events:none;
 }
 .account-welcome h1 { margin:8px 0 0; font-size:clamp(38px,3.8vw,60px); text-wrap:balance }
-.account-welcome-note { max-width:55ch; margin-top:6px; font-size:15px; color:#c5c7c8 }
 .account-highlight {
   display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; min-width:0;
   padding:clamp(17px,2vw,26px); background:var(--panel); border:1px solid var(--line);
   border-inline-start:3px solid var(--rosso); border-radius:var(--radius-surface);
 }
 .account-highlight__body { flex:1 1 270px; min-width:0 }
+.account-next-time { display:grid; gap:4px; padding-inline:24px; border-inline:1px solid var(--line) }
+.account-next-time span { font-size:11px; color:#b8bbbe; text-transform:uppercase; font-weight:750; letter-spacing:.08em }
+.account-next-time strong { font-size:17px; font-variant-numeric:tabular-nums }
 .account-highlight h2 { font:400 clamp(22px,2vw,28px)/1.35 var(--display); margin-top:6px }
 .account-highlight p { margin-top:3px }
 .account-highlight .account-text-button { display:inline-flex; align-items:center; padding-inline:4px }
@@ -196,8 +198,44 @@
 .account-hint, .staff-section-description { margin-bottom:16px }
 .account-empty { padding-block:10px; color:var(--muted) }
 
+.account-guest-link { display:flex; align-items:center; justify-content:center; margin-top:10px }
+.account-welcome.customer-welcome {
+  display:flex; justify-content:space-between; padding:0; border:none; background:none; box-shadow:none;
+}
+.customer-welcome::before { content:none }
+.customer-welcome h1 { animation:headline .46s var(--ease) backwards }
+.customer-welcome .button-primary { padding-inline:26px }
+.customer-workspace .account-section-title { align-items:baseline }
+.customer-workspace .account-section-title h2 { display:flex; align-items:baseline; gap:10px }
+.customer-workspace .account-alert { margin-bottom:16px }
+.account-vehicle .account-text-button { display:inline-flex; align-items:center }
+.account-vehicle > div, .customer-booking-head > div { min-width:0 }
+.account-vehicle p { font-variant-numeric:tabular-nums; letter-spacing:.04em }
+.job-filters { display:flex; align-items:center; gap:4px; margin:-6px 0 16px; flex-wrap:wrap }
+.job-filters button {
+  position:relative; min-height:44px; padding:0 14px; color:#b8bbbe; font-size:13px;
+  font-weight:750; border-radius:4px;
+}
+.job-filters b { margin-inline-start:5px; font-variant-numeric:tabular-nums; color:var(--muted) }
+.job-filters button::after {
+  content:""; position:absolute; inset:auto 10px 0; height:2px; background:var(--rosso);
+  transform:scaleX(0); transition:transform .22s var(--ease);
+}
+.job-filters button:is(:hover,[aria-pressed=true]) { color:var(--pearl); background:var(--carbon) }
+.job-filters button[aria-pressed=true]::after { transform:none }
+.job-dates { display:flex; flex-wrap:wrap; gap:10px 26px; margin-top:14px }
+.job-dates dt { color:#b8bbbe; font-size:11px; font-weight:750; letter-spacing:.07em; text-transform:uppercase }
+.job-dates dd { font-weight:700; font-variant-numeric:tabular-nums; margin-top:3px }
+.customer-booking { container-type:inline-size }
+@container (max-width:510px) {
+  .booking-progress-visual .booking-progress { display:none }
+  .booking-progress-visual .booking-progress-steps { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:16px }
+  .booking-progress-visual .booking-progress-step { font-size:12px }
+}
+@container (max-width:250px) {
+  .booking-progress-visual .booking-progress-steps { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
 .customer-workspace { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:20px; align-items:start }
-.customer-workspace > :only-child { grid-column:1/-1 }
 .account-vehicle-grid, .staff-booking-list, .staff-team-list, .customer-booking-list { display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
 .account-vehicle, .customer-booking, .staff-booking, .staff-team-row {
   border:1px solid #ffffff20; border-radius:var(--radius-surface); background:var(--carbon);
@@ -206,15 +244,11 @@
 .account-vehicle { justify-content:space-between; gap:4px 12px; padding:14px 16px }
 .account-vehicle h3, .customer-booking h3, .staff-booking h3 { font-weight:800; font-size:17px }
 .account-vehicle p, .customer-booking p, .staff-booking p { font-size:13px; margin-top:4px; line-height:1.65 }
-.account-inline-form, .account-booking-form {
+.account-inline-form {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:end;
 }
 .account-inline-form:has(+ .account-vehicle-grid:not(:empty)) { margin-bottom:16px }
-.account-inline-form .account-submit, .account-booking-form :is(label:first-child,.booking-service,label:last-of-type,.account-submit,.account-hint) { grid-column:1/-1 }
-.booking-service > span { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap }
-.service-duration { font-weight:600; color:#b8bbbe }
-.account-booking-form textarea { resize:vertical }
-.account-booking-form .account-hint { margin:0 }
+.account-inline-form .account-submit { grid-column:1/-1 }
 .customer-booking-head { justify-content:space-between; align-items:start }
 .customer-booking h3, .staff-booking h3 { font-size:20px; margin:10px 0 6px }
 .booking-update, .booking-exception, .staff-date-change, .staff-booking-times {
@@ -339,7 +373,6 @@
   .account-content { width:calc(100% - 48px) }
   .account-topbar { padding-inline:24px }
   .account-inline-form { grid-template-columns:minmax(0,1fr) }
-  .customer-workspace > :only-child .account-inline-form { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 @media (max-width:900px) {
   .auth-header { min-height:64px; border:none }
@@ -363,7 +396,13 @@
 }
 @media (max-width:760px) {
   :is(.account-shell,.account-dashboard) :is(input,textarea,select) { font-size:16px }
+  .account-highlight { gap:12px 20px }
+  .account-next-time { flex-basis:100%; padding:12px 0 0; border-inline:none; border-top:1px solid var(--line) }
   .account-identity { display:none }
+  .account-topbar .brand { font-size:0; gap:0 }
+  .account-topbar .brand svg { width:58px }
+  .account-topbar { gap:6px }
+  .account-top-actions button { padding-inline:9px }
   .account-topbar { padding-inline:16px }
   .account-content { width:calc(100% - 32px); gap:16px }
   .account-section { padding:16px }
@@ -377,14 +416,19 @@
 }
 @media (max-width:560px) {
   .account-auth-layout, .auth-header { width:calc(100% - 32px) }
+  .job-filters { gap:2px }
+  .job-filters button { padding-inline:5px; flex:1; font-size:12px }
+  .job-filters b { margin-inline-start:2px }
+  .customer-workspace .account-section-title { gap:6px }
+  .customer-workspace .account-section-title h2 { font-size:22px; gap:6px }
+  .customer-workspace .account-section-title button { font-size:12px; padding-inline:9px }
   .account-actions { width:100% }
   .account-actions > * { flex:1 1 auto }
   .account-actions .button-primary, .account-actions .account-outline-button { padding-inline:12px; font-size:12px }
   .account-outline-button { padding-inline:12px }
-  .account-booking-form, .account-inline-form, .customer-workspace > :only-child .account-inline-form { grid-template-columns:minmax(0,1fr) }
+  .account-inline-form { grid-template-columns:minmax(0,1fr) }
   .account-welcome { padding:18px; gap:14px }
   .account-welcome::before { inset-inline-start:75%; opacity:.38 }
-  .account-welcome-note { font-size:14px }
   .staff-welcome .account-actions { width:auto }
   .staff-queue-tabs { gap:6px }
   .staff-queue-tabs button { padding:9px 10px }
@@ -412,7 +456,6 @@
 @media (max-height:800px) {
   .account-content { padding-top:24px; gap:16px }
   .account-welcome { gap:12px }
-  .account-booking-form { gap:12px }
   .account-topbar { min-height:66px }
   .auth-header { min-height:64px }
   .account-intro { padding-top:32px }

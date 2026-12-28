@@ -20,6 +20,10 @@ export function animateChange(kind, change) {
   const root = document.documentElement
   root.dataset.motion = kind
   const animation = document.startViewTransition(() => flushSync(change))
+  // A second navigation can supersede this snapshot before it is ready.
+  animation.ready.catch(error => {
+    if (error.name !== 'AbortError') console.error(error)
+  })
   activeTransition = animation
   animation.finished.finally(() => {
     if (activeTransition !== animation) return
@@ -52,7 +56,7 @@ export function useNavigation() {
       const link = event.target.closest?.('a[href^="/"]')
       if (link) warm(link.pathname)
     }
-    async function visit(url, push) {
+    async function visit(url, push, state = null) {
       const current = ++request
       if (route.path === url.pathname) {
         setPending(false)
@@ -73,7 +77,7 @@ export function useNavigation() {
         if (current !== request) return
         if (push) {
           history.replaceState({ ...history.state, scrollY: window.scrollY }, '', location.href)
-          history.pushState(null, '', url)
+          history.pushState(state, '', url)
         }
         setRoute({ path: url.pathname, Page })
         setPending(false)
@@ -93,7 +97,8 @@ export function useNavigation() {
       }
       event.preventDefault()
       warm(url.pathname)
-      visit(url, true)
+      // Keep the garage selection in this tab, out of shared URLs.
+      visit(url, true, link.dataset.vehicle ? { vehicleId: link.dataset.vehicle } : null)
     }
     function back() { visit(new URL(location.href), false) }
     function home() { visit(new URL('/', location.href), true) }

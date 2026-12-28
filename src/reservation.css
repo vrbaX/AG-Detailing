@@ -84,7 +84,7 @@
   display:block; font-size:11px; font-weight:800; letter-spacing:.12em;
   text-transform:uppercase; color:var(--muted); margin-bottom:6px;
 }
-.reserve-quote select, .reserve-form :is(input,textarea) {
+.reserve-quote select, .reserve-form :is(input,textarea,select) {
   display:block; min-width:0; width:100%; min-height:46px; color:var(--pearl); font-size:14px;
   font-weight:650; border:1px solid #ffffff36; border-radius:4px; background:var(--carbon); padding:10px;
 }
@@ -179,11 +179,13 @@
 .reserve-form label { display:grid; gap:7px; min-width:0; font-size:13px; font-weight:750 }
 .reserve-form fieldset > label { animation:rise .42s .1s var(--ease) backwards }
 .reserve-form fieldset > label:nth-child(n+3) { animation-delay:.16s }
-.reserve-form :is(input,textarea) { min-height:50px; padding:12px; font-size:16px; font-weight:550 }
+.reserve-form :is(input,textarea,select) { min-height:50px; padding:12px; font-size:16px; font-weight:550 }
 .reserve-form :is(input,textarea)::placeholder { color:var(--muted); font-weight:450 }
-.reserve-form :is(input,textarea):focus {
+.reserve-form :is(input,textarea,select):focus {
   outline:2px solid var(--pearl); outline-offset:2px; background:var(--carbon-2); border-color:var(--rosso);
 }
+.reserve-retry { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px }
+.reserve-form .reserve-account-fields { margin-bottom:20px }
 .reserve-form textarea { resize:vertical }
 .reserve-wide { grid-column:1/-1 }
 .reserve-form details { border-top:1px solid var(--line) }
@@ -234,7 +236,7 @@
 }
 @container (max-width:345px) {
   .reserve-form fieldset { gap:14px 10px }
-  .reserve-form fieldset > label:nth-child(n+3) { grid-column:1/-1 }
+  .reserve-form fieldset:not(.reserve-account-fields) > label:nth-child(n+3) { grid-column:1/-1 }
   .reserve-form :is([type=date],[type=time]) { padding-inline:7px }
   .reserve-form summary { font-size:13px; gap:6px }
 }
