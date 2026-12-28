@@ -10,12 +10,12 @@ import { calculate, readQuote, quoteParams, services, vehicleFactors, conditionF
 const AccountPage = lazy(loadAccount)
 
 const faqs = [
-  ['Jak dlouho trvá detailing?', 'Záleží na zvolené službě, velikosti a stavu vozu. Péči o exteriér často zvládneme na počkání, zhruba za dvě hodiny. Dejte nám předem vědět, kdy vůz potřebujete zpět. Pokud to půjde, rádi se vám přizpůsobíme.'],
+  ['Jak dlouho trvá detailing?', 'Postaráme se o interiér i exteriér. Délka péče závisí na zvolené službě, velikosti a stavu vozu. Exteriér často zvládneme na počkání, zhruba za dvě hodiny. Dejte nám předem vědět, kdy vůz potřebujete zpět. Rádi s vámi najdeme řešení, které bude vyhovovat oběma stranám.'],
   ['Je nutné objednat se předem?', <>
-    Ano. Na webu vyberete službu, zadáte jméno a telefon a navrhnete termín. Účet nepotřebujete. Termín platí po našem potvrzení.
+    Ano. Na webu jednoduše vyberete službu, zadáte jméno a telefon a navrhnete termín. Účet nepotřebujete. Termín platí po našem potvrzení.
     Pokud spěcháte, zavolejte nám na <PhoneLink />{contact.isExample && ' (testovací číslo)'}. Uděláme maximum, abychom pro vás našli co nejbližší termín.
   </>],
-  ['Lze odstranit všechny škrábance?', 'Ne všechny. Jemné škrábance v čiré vrstvě laku často odstraníme leštěním. Hlubší poškození může vyžadovat opravu laku. Při prohlídce vám ukážeme, které škrábance dokážeme bezpečně rozleštit, a rádi to pro vás uděláme.'],
+  ['Lze odstranit všechny škrábance?', 'Ne všechny. Jemné škrábance v čiré vrstvě laku často odstraníme leštěním. Pustíme se i do hlubších škrábanců. Při prohlídce vám ukážeme, které z nich můžeme bezpečně rozleštit a kde už bude potřeba oprava laku.'],
   ['Kdy se dozvím konečnou cenu?', 'Konečnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu. V kalkulačce si předem ověříte orientační cenu a při rezervaci si vyberete službu, která odpovídá vašim potřebám i rozpočtu. Zaplatíte jen za práci, na které se předem domluvíme.'],
 ]
 
