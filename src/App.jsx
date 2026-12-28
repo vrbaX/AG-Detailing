@@ -16,7 +16,7 @@ const faqs = [
     Chcete k nám přijet co nejdřív? Zavolejte nám na <PhoneLink />{contact.isExample && ' (testovací číslo)'} a rádi vám nabídneme nejbližší volný termín.
   </>],
   ['Odstraníme škrábance i bez přelakování?', 'Jemné škrábance často odstraníme strojním leštěním a vrátíme laku hluboký lesk. Ošetříme i hlubší škrábance. Přijeďte za námi do Stříbra. Společně si váš vůz prohlédneme a ukážeme vám, které škrábance můžeme bezpečně rozleštit, které zmírnit a kde už je potřeba oprava laku.'],
-  ['Kdy se dozvím konečnou cenu?', 'Konečnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu. V kalkulačce si předem ověříte orientační cenu a při rezervaci si vyberete službu, která odpovídá vašim potřebám i rozpočtu. Zaplatíte jen za práci, na které se předem domluvíme.'],
+  ['Kdy vám potvrdíme konečnou cenu detailingu?', 'Ještě než se pustíme do práce, potvrdíme vám cenu po telefonu nebo při prohlídce vozu u nás. Orientační cenu si můžete už teď spočítat v naší kalkulačce. Rádi s vámi vybereme péči, která vašemu vozu prospěje a vejde se do vašeho rozpočtu. Zaplatíte jen za to, na čem se spolu domluvíme.'],
 ]
 
 function PriceCalculator({ quote, onChange, reservationUrl }) {
