@@ -29,7 +29,7 @@ test('each preset supplies editable work for the matching catalog service', () =
 })
 
 test('empty selections are preserved and unknown IDs and supplied prices are ignored', () => {
-  const plan = readReservation(new URLSearchParams('sluzba=exterior&volby=1,1,7,-1,text&cena=1&vuz=compact'))
+  const plan = readReservation(new URLSearchParams('sluzba=exterior&volby=1,1,99,-1,text&cena=1&vuz=compact'))
   assert.deepEqual(plan.indices, [1])
   assert.equal(plan.estimate, 1500)
   assert.deepEqual(readReservation(new URLSearchParams('volby=')).indices, [])
@@ -47,4 +47,26 @@ test('guest booking needs no user or vehicle ID and keeps contact details out of
     p_note: planSummary(plan) + '\nČištění',
   })
   assert.deepEqual([...reservationParams(plan).keys()], ['sluzba', 'vuz', 'stav', 'balicek', 'volby', 'zpusob'])
+})
+
+test('extra work survives sharing and fits the guest note limit, including a full user note', () => {
+  for (const service of services) {
+    const plan = readReservation(new URLSearchParams({ sluzba: service.id, balicek: 'vip', vuz: 'van', stav: 'heavy' }))
+    assert.equal(plan.choices.length, 10)
+    assert.equal(new Set(plan.choices).size, plan.choices.length)
+    assert.equal(plan.indices.length, plan.choices.length)
+    const custom = readReservation(reservationParams({ ...plan, indices: [1, 7, 9] }))
+    assert.deepEqual(custom.indices, [1, 7, 9])
+    assert.ok(planSummary(custom).includes(plan.choices[9]))
+    assert.ok(planSummary(plan).length + 1 + 700 <= 1200)
+  }
+})
+
+test('old links with explicit work keep the original selections and estimate', () => {
+  const plan = readReservation(new URLSearchParams('sluzba=interior&balicek=exclusive&volby=0,1,2,3'))
+  assert.deepEqual(plan.indices.map(i => plan.choices[i]), [
+    'Vysátí interiéru', 'Čištění plastů', 'Tepování koberců', 'Čištění sedadel',
+  ])
+  assert.equal(plan.estimate, 2900)
+  assert.ok(plan.custom)
 })

@@ -3,26 +3,35 @@ import { readQuote, quoteParams } from './calculator.js'
 // Presets express preferences for one catalog service. Pricing stays with the calculator.
 export const presets = [
   { id: 'normal', name: 'Normální', count: 2 },
-  { id: 'exclusive', name: 'Exkluzivní', count: 4 },
-  { id: 'vip', name: 'VIP', count: 6 },
+  { id: 'exclusive', name: 'Exkluzivní', count: 6 },
+  { id: 'vip', name: 'VIP', count: 10 },
 ]
 
+// Saved volby URLs use array indices. Append new choices without reordering old ones.
 const options = {
   interior: [
     'Vysátí interiéru', 'Čištění plastů', 'Tepování koberců',
     'Čištění sedadel', 'Ošetření kůže', 'Čištění zavazadlového prostoru',
+    'Mytí skel zevnitř', 'Čištění stropnice',
+    'Čištění pásů', 'Odstranění zvířecích chlupů',
   ],
   exterior: [
     'Ruční mytí karoserie', 'Mytí kol', 'Odstranění asfaltu',
     'Odstranění polétavé rzi', 'Ošetření pneumatik', 'Ochrana skel',
+    'Mytí podběhů', 'Čištění rámů dveří',
+    'Odstranění hmyzu', 'Čištění koncovek výfuku',
   ],
   correction: [
     'Příprava laku', 'Jednokrokové leštění', 'Rozleštění jemných škrábanců',
     'Leštění lesklých lišt', 'Leštění prahů dveří', 'Leštění světlometů',
+    'Leštění zadních světel', 'Leštění klik dveří',
+    'Leštění sloupků dveří', 'Odstranění vodních skvrn',
   ],
   protection: [
     'Odmaštění povrchu', 'Keramická ochrana laku', 'Ochrana vnějších plastů',
     'Ochrana skel', 'Ochrana disků kol', 'Ochrana světlometů',
+    'Ochrana zadních světel', 'Ošetření těsnění dveří',
+    'Ochrana zrcátek', 'Ochrana lesklých lišt',
   ],
 }
 
