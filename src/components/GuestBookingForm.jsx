@@ -35,7 +35,6 @@ export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
   return (
     <form method="post" id="termin" tabIndex={-1} className="reserve-form" onSubmit={submit} aria-busy={busy}>
       <div className="reserve-form-heading">
-        <img src="/images/studio.webp" alt="" loading="lazy" />
         <span className="eyebrow">Stříbro</span>
         <h2>Termín a kontakt<span>.</span></h2>
       </div>
