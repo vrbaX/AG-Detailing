@@ -3,7 +3,7 @@ import { Brand } from './Navbar'
 import { ContactDetails } from './ContactDetails'
 import GuestBookingForm from './GuestBookingForm'
 import { quoteParams, services, vehicleFactors, conditionFactors } from '../lib/calculator'
-import { presets, readReservation, reservationParams } from '../lib/reservation'
+import { extraCost, formatPrice, presets, readReservation, reservationParams } from '../lib/reservation'
 import '../reservation.css'
 
 function currentPlan() {
@@ -11,17 +11,16 @@ function currentPlan() {
 }
 
 const methods = [
-  { id: 'web', label: 'Přes web', description: 'Vyberte péči a navrhněte termín.', photo: 'studio' },
-  { id: 'telefon', label: 'Po telefonu', description: 'Domluvte se přímo s námi.', photo: 'interior' },
+  { id: 'web', label: 'Přes web', description: 'Vyberte péči a navrhněte termín.' },
+  { id: 'telefon', label: 'Po telefonu', description: 'Domluvte se přímo s námi.' },
 ]
 
 function BookingMethods({ method, update, busy }) {
   return (
     <div className="reserve-methods" role="group" aria-label="Způsob rezervace">
-      {methods.map(({ id, label, description, photo }) => (
+      {methods.map(({ id, label, description }) => (
         <button key={id} type="button" disabled={busy} aria-pressed={method === id}
           aria-controls="reserve-content" onClick={() => update({ method: id })}>
-          <img src={`/images/${photo}.webp`} alt="" />
           <span>
             <strong>{label}</strong>
             <span>{description}</span>
@@ -64,9 +63,10 @@ function Quote({ plan, update, busy }) {
           </div>
         ))}
       </div>
-      <div className="reserve-estimate">
-        <span>Odhad ceny</span>
-        <strong aria-live="polite" key={plan.estimate}>{plan.estimate.toLocaleString('cs-CZ')} Kč</strong>
+      <div className="reserve-estimate" aria-live={plan.method === 'telefon' ? 'polite' : 'off'}>
+        <span>Odhad celkem</span>
+        <strong key={plan.total}>{formatPrice(plan.total)}</strong>
+        {plan.method === 'telefon' && plan.extras > 0 && <small>z toho doplňky {formatPrice(plan.extras)}</small>}
       </div>
       {plan.method !== 'telefon' && <button className="text-link reserve-jump" type="button" onClick={() => {
         const form = document.getElementById('termin')
@@ -74,6 +74,29 @@ function Quote({ plan, update, busy }) {
         form?.scrollIntoView()
       }}>Přejít na termín</button>}
     </section>
+  )
+}
+
+function priceLabel(price) {
+  return price ? '+' + formatPrice(price) : 'V ceně'
+}
+
+function CareEstimate({ plan }) {
+  return (
+    <dl className="reserve-breakdown" aria-live="polite" aria-atomic="true">
+      <div>
+        <dt>Základ</dt>
+        <dd>{formatPrice(plan.estimate)}</dd>
+      </div>
+      <div>
+        <dt>Doplňky</dt>
+        <dd>+{formatPrice(plan.extras)}</dd>
+      </div>
+      <div>
+        <dt>Odhad celkem</dt>
+        <dd key={plan.total}>{formatPrice(plan.total)}</dd>
+      </div>
+    </dl>
   )
 }
 
@@ -98,33 +121,36 @@ function WebBooking({ plan, update, busy, onBusy, onSent }) {
             Vybráno <b key={plan.indices.length}>{plan.indices.length}</b> z {plan.choices.length}
           </span>
         </div>
-        <p>Vyberte balíček a upravte si ho podle potřeby.</p>
+        <p>Balíček si můžete upravit. Uvedené ceny jsou ukázkové.</p>
         <div className="reserve-presets" role="group" aria-label="Balíček péče">
           {presets.map(preset => (
-            <button type="button" disabled={busy} key={preset.id} aria-pressed={preset.id === plan.preset.id}
+            <button type="button" disabled={busy} key={preset.id} aria-pressed={!plan.custom && preset.id === plan.preset.id}
               onClick={() => choosePreset(preset)}>
               <strong>{preset.name}</strong>
               <span>{preset.count} {preset.count === 2 ? 'položky' : 'položek'}</span>
+              <b>{priceLabel(extraCost(plan.choices.slice(0, preset.count)))}</b>
             </button>
           ))}
         </div>
+        <CareEstimate plan={plan} />
         <div className="reserve-custom">
           <span>{plan.custom ? 'Vlastní výběr' : 'Položky péče'}</span>
           {plan.custom && <button type="button" className="text-link" disabled={busy}
-            onClick={() => choosePreset(plan.preset)}>Obnovit balíček</button>}
+            onClick={() => choosePreset(plan.preset)}>Obnovit {plan.preset.name}</button>}
         </div>
         <fieldset disabled={busy}>
           <legend className="sr-only">Požadované práce</legend>
           <div className="reserve-choices">
-            {plan.choices.map((choice, index) => (
-              <label key={choice}>
+            {plan.choices.map(({ name, price }, index) => (
+              <label key={name}>
                 <input type="checkbox" checked={plan.indices.includes(index)} onChange={() => toggle(index)} />
-                <span>{choice}</span>
+                <span>{name}</span>
+                <small>{priceLabel(price)}</small>
               </label>
             ))}
           </div>
         </fieldset>
-        <p className="reserve-pricing-note">Odhad vychází z ukázkové ceny základní služby. Cenu vybraných prací vám potvrdíme předem.</p>
+        <p className="reserve-pricing-note">Konečnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu.</p>
       </section>
       <GuestBookingForm plan={plan} busy={busy} onBusy={onBusy} onSent={onSent} />
       <ContactDetails />
@@ -209,6 +235,7 @@ export default function ReservationPage() {
               <div>
                 <h2>Žádost přijata<span>.</span></h2>
                 <p>{plan.service.name} · {sent.date.split('-').reverse().join('. ')} v {sent.time}</p>
+                <p>Odhad celkem {formatPrice(plan.total)}</p>
                 <p>Termín zatím není potvrzený. Zavoláme vám a domluvíme podrobnosti.</p>
                 <a className="text-link" href="/">Zpět na úvod</a>
               </div>

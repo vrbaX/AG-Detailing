@@ -1,38 +1,86 @@
 import { readQuote, quoteParams } from './calculator.js'
 
-// Presets express preferences for one catalog service. Pricing stays with the calculator.
+// The calculator supplies the base estimate. Extras are illustrative flat fees in Kč.
 export const presets = [
   { id: 'normal', name: 'Normální', count: 2 },
   { id: 'exclusive', name: 'Exkluzivní', count: 6 },
-  { id: 'vip', name: 'VIP', count: 10 },
+  { id: 'vip', name: 'VIP', count: 14 },
 ]
 
 // Saved volby URLs use array indices. Append new choices without reordering old ones.
 const options = {
   interior: [
-    'Vysátí interiéru', 'Čištění plastů', 'Tepování koberců',
-    'Čištění sedadel', 'Ošetření kůže', 'Čištění zavazadlového prostoru',
-    'Mytí skel zevnitř', 'Čištění stropnice',
-    'Čištění pásů', 'Odstranění zvířecích chlupů',
+    { name: 'Vysátí interiéru', price: 0 },
+    { name: 'Čištění plastů', price: 0 },
+    { name: 'Tepování koberců', price: 350 },
+    { name: 'Čištění sedadel', price: 500 },
+    { name: 'Ošetření kůže', price: 450 },
+    { name: 'Čištění zavazadlového prostoru', price: 200 },
+    { name: 'Mytí skel zevnitř', price: 150 },
+    { name: 'Čištění stropnice', price: 400 },
+    { name: 'Čištění pásů', price: 150 },
+    { name: 'Odstranění zvířecích chlupů', price: 450 },
+    { name: 'Čištění ventilace', price: 150 },
+    { name: 'Čištění volantu', price: 200 },
+    { name: 'Impregnace textilu', price: 250 },
+    { name: 'Neutralizace pachů', price: 350 },
   ],
   exterior: [
-    'Ruční mytí karoserie', 'Mytí kol', 'Odstranění asfaltu',
-    'Odstranění polétavé rzi', 'Ošetření pneumatik', 'Ochrana skel',
-    'Mytí podběhů', 'Čištění rámů dveří',
-    'Odstranění hmyzu', 'Čištění koncovek výfuku',
+    { name: 'Ruční mytí karoserie', price: 0 },
+    { name: 'Mytí kol', price: 0 },
+    { name: 'Odstranění asfaltu', price: 250 },
+    { name: 'Odstranění polétavé rzi', price: 350 },
+    { name: 'Ošetření pneumatik', price: 150 },
+    { name: 'Ochrana skel', price: 400 },
+    { name: 'Mytí podběhů', price: 200 },
+    { name: 'Čištění rámů dveří', price: 200 },
+    { name: 'Odstranění hmyzu', price: 150 },
+    { name: 'Čištění koncovek výfuku', price: 150 },
+    { name: 'Čištění mřížky chladiče', price: 200 },
+    { name: 'Oživení plastů', price: 300 },
+    { name: 'Voskování karoserie', price: 300 },
+    { name: 'Mytí střechy kabrioletu', price: 250 },
   ],
   correction: [
-    'Příprava laku', 'Jednokrokové leštění', 'Rozleštění jemných škrábanců',
-    'Leštění lesklých lišt', 'Leštění prahů dveří', 'Leštění světlometů',
-    'Leštění zadních světel', 'Leštění klik dveří',
-    'Leštění sloupků dveří', 'Odstranění vodních skvrn',
+    { name: 'Příprava laku', price: 0 },
+    { name: 'Jednokrokové leštění', price: 0 },
+    { name: 'Rozleštění jemných škrábanců', price: 600 },
+    { name: 'Leštění lesklých lišt', price: 350 },
+    { name: 'Leštění prahů dveří', price: 300 },
+    { name: 'Leštění světlometů', price: 800 },
+    { name: 'Leštění zadních světel', price: 400 },
+    { name: 'Leštění klik dveří', price: 200 },
+    { name: 'Leštění sloupků dveří', price: 350 },
+    { name: 'Odstranění vodních skvrn', price: 450 },
+    { name: 'Leštění krytů zrcátek', price: 300 },
+    { name: 'Leštění emblémů', price: 250 },
+    { name: 'Leštění spoileru', price: 350 },
+    { name: 'Leštění chromu', price: 500 },
   ],
   protection: [
-    'Odmaštění povrchu', 'Keramická ochrana laku', 'Ochrana vnějších plastů',
-    'Ochrana skel', 'Ochrana disků kol', 'Ochrana světlometů',
-    'Ochrana zadních světel', 'Ošetření těsnění dveří',
-    'Ochrana zrcátek', 'Ochrana lesklých lišt',
+    { name: 'Odmaštění povrchu', price: 0 },
+    { name: 'Keramická ochrana laku', price: 0 },
+    { name: 'Ochrana vnějších plastů', price: 550 },
+    { name: 'Ochrana skel', price: 600 },
+    { name: 'Ochrana disků kol', price: 900 },
+    { name: 'Ochrana světlometů', price: 450 },
+    { name: 'Ochrana zadních světel', price: 350 },
+    { name: 'Ošetření těsnění dveří', price: 200 },
+    { name: 'Ochrana zrcátek', price: 250 },
+    { name: 'Ochrana lesklých lišt', price: 300 },
+    { name: 'Ochrana chromu', price: 300 },
+    { name: 'Ochrana prahů dveří', price: 400 },
+    { name: 'Ochrana klik dveří', price: 350 },
+    { name: 'Ochrana výfukových koncovek', price: 450 },
   ],
+}
+
+export function extraCost(choices) {
+  return choices.reduce((sum, choice) => sum + choice.price, 0)
+}
+
+export function formatPrice(amount) {
+  return amount.toLocaleString('cs-CZ') + ' Kč'
 }
 
 export function readReservation(params) {
@@ -44,9 +92,10 @@ export function readReservation(params) {
     : choices.slice(0, preset.count).map((_, index) => String(index))
   const indices = choices.map((_, index) => index).filter(index => selected.includes(String(index)))
   const custom = indices.length !== preset.count || indices.some((value, index) => value !== index)
+  const extras = extraCost(indices.map(index => choices[index]))
   const method = params.get('zpusob')
   return {
-    ...quote, choices, preset, indices, custom,
+    ...quote, choices, preset, indices, custom, extras, total: quote.estimate + extras,
     method: ['telefon', 'web'].includes(method) ? method : null,
   }
 }
@@ -64,8 +113,8 @@ export function planSummary(plan) {
     plan.service.name,
     plan.vehicle.label,
     plan.condition.label,
-    `odhad ${plan.estimate.toLocaleString('cs-CZ')} Kč`,
+    `odhad ${formatPrice(plan.total)}`,
     plan.preset.name + (plan.custom ? ' (upraveno)' : ''),
-    plan.indices.map(index => plan.choices[index]).join(', '),
+    plan.indices.map(index => plan.choices[index].name).join(', '),
   ].join(' · ')
 }

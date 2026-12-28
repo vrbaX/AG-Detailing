@@ -9,7 +9,9 @@ test('all calculator combinations reach reservations with the same rounded estim
     const quote = calculate(service.id, vehicle.id, condition.id)
     assert.equal(quote.estimate, Math.round(service.base * vehicle.factor * condition.factor / 100) * 100)
     assert.deepEqual(readQuote(quoteParams(quote)), quote)
-    assert.equal(readReservation(quoteParams(quote)).method, null)
+    const plan = readReservation(quoteParams(quote))
+    assert.equal(plan.method, null)
+    assert.equal(plan.total, quote.estimate)
   }
 })
 
@@ -23,8 +25,8 @@ test('each preset supplies editable work for the matching catalog service', () =
     const custom = readReservation(saved)
     assert.equal(custom.custom, true)
     assert.deepEqual(custom.indices, [1, 4])
-    assert.ok(planSummary(custom).includes(plan.choices[4]))
-    assert.ok(!planSummary(custom).includes(plan.choices[0]))
+    assert.ok(planSummary(custom).includes(plan.choices[4].name))
+    assert.ok(!planSummary(custom).includes(plan.choices[0].name))
   }
 })
 
@@ -52,21 +54,54 @@ test('guest booking needs no user or vehicle ID and keeps contact details out of
 test('extra work survives sharing and fits the guest note limit, including a full user note', () => {
   for (const service of services) {
     const plan = readReservation(new URLSearchParams({ sluzba: service.id, balicek: 'vip', vuz: 'van', stav: 'heavy' }))
-    assert.equal(plan.choices.length, 10)
-    assert.equal(new Set(plan.choices).size, plan.choices.length)
+    assert.equal(plan.choices.length, 14)
+    assert.equal(new Set(plan.choices.map(choice => choice.name)).size, plan.choices.length)
     assert.equal(plan.indices.length, plan.choices.length)
-    const custom = readReservation(reservationParams({ ...plan, indices: [1, 7, 9] }))
-    assert.deepEqual(custom.indices, [1, 7, 9])
-    assert.ok(planSummary(custom).includes(plan.choices[9]))
+    const custom = readReservation(reservationParams({ ...plan, indices: [1, 7, 13] }))
+    assert.deepEqual(custom.indices, [1, 7, 13])
+    assert.ok(planSummary(custom).includes(plan.choices[13].name))
     assert.ok(planSummary(plan).length + 1 + 700 <= 1200)
   }
 })
 
-test('old links with explicit work keep the original selections and estimate', () => {
+test('old links with explicit work keep the original selections and base estimate', () => {
   const plan = readReservation(new URLSearchParams('sluzba=interior&balicek=exclusive&volby=0,1,2,3'))
-  assert.deepEqual(plan.indices.map(i => plan.choices[i]), [
+  assert.deepEqual(plan.indices.map(i => plan.choices[i].name), [
     'Vysátí interiéru', 'Čištění plastů', 'Tepování koberců', 'Čištění sedadel',
   ])
   assert.equal(plan.estimate, 2900)
+  assert.equal(plan.total, 3750)
   assert.ok(plan.custom)
+})
+
+test('extra fees are counted once and only the base scales with vehicle and condition', () => {
+  const params = new URLSearchParams('sluzba=interior&volby=0,1,2,2,3,99&cena=1&extras=1&total=1')
+  const plan = readReservation(params)
+  assert.equal(plan.extras, 850)
+  assert.equal(plan.total, 3750)
+  assert.ok(planSummary(plan).includes('3\u00a0750 Kč'))
+  params.set('vuz', 'van')
+  params.set('stav', 'heavy')
+  const van = readReservation(params)
+  assert.equal(van.extras, 850)
+  assert.equal(van.total, 5300 + 850)
+  params.set('volby', '')
+  assert.equal(readReservation(params).total, 5300)
+})
+
+test('package prices match the sum of their items and stay consistent across booking methods', () => {
+  for (const service of services) for (const preset of presets) {
+    const plan = readReservation(new URLSearchParams({ sluzba: service.id, balicek: preset.id }))
+    const expected = plan.choices.slice(0, preset.count).reduce((sum, item) => sum + item.price, 0)
+    assert.equal(plan.total, plan.estimate + expected)
+    for (const [i, choice] of plan.choices.entries()) {
+      assert.ok(i < 2 ? choice.price === 0 : choice.price > 0)
+      const single = readReservation(reservationParams({ ...plan, indices: [i] }))
+      assert.equal(single.total, plan.estimate + choice.price)
+    }
+    const phone = readReservation(reservationParams({ ...plan, method: 'telefon' }))
+    assert.equal(phone.total, plan.total)
+    const all = readReservation(reservationParams({ ...plan, indices: plan.choices.map((_, i) => i) }))
+    assert.ok(planSummary(all).length + 1 + 700 <= 1200)
+  }
 })

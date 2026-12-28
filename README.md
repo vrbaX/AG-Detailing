@@ -17,7 +17,7 @@ For a new project, run `supabase/schema.sql`, then `supabase/migrations/20261114
 
 All public booking links lead to `/rezervace`. The web form submits the name, phone, requested local date and time, and selected work to `request_guest_booking`. Email, vehicle details and notes are optional. No login, new profile or saved vehicle is required. The server interprets time in Europe/Prague and applies the service duration, buffer and calendar conflict check. Staff receive a pending request and call the guest to confirm. Signed-in customers can still use their garage and booking history at `/ucet`.
 
-Keep the catalog names in sync with the service titles in `src/lib/calculator.js`. Package presets in `src/lib/reservation.js` describe requested work. They do not change the estimate, catalog duration or final price. Replace the labeled examples in `src/contact.js` with verified contact details before accepting live calls.
+Keep the catalog names in sync with the service titles in `src/lib/calculator.js`. The calculator provides the base estimate. Each selected item in `src/lib/reservation.js` adds its example flat fee in Kč once, including when selected via a package. Zero means included. Verify these amounts with the shop before quoting customers. The total is an estimate in the request note. Catalog durations and final price confirmation stay unchanged. Replace the labeled examples in `src/contact.js` with verified contact details before accepting live calls.
 
 ### Shared reservation calendar
 

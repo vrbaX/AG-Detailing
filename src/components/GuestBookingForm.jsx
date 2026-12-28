@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatPrice } from '../lib/reservation'
 import { guestRequest, submitGuestBooking } from '../lib/guestBooking'
 
 export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
@@ -58,6 +59,10 @@ export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
       </fieldset>
       {!plan.indices.length && <p role="status">Vyberte alespoň jednu položku péče.</p>}
       {error && <p role="alert">{error}</p>}
+      <div className="reserve-form-total">
+        <span>Odhad celkem</span>
+        <strong key={plan.total}>{formatPrice(plan.total)}</strong>
+      </div>
       <button className="button-primary" type="submit" disabled={busy || !plan.indices.length}>
         {busy ? 'Odesílám…' : 'Odeslat žádost'}
       </button>

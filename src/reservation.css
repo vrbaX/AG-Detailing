@@ -34,15 +34,10 @@
   animation:rise .42s var(--ease) backwards;
 }
 .reserve-methods button {
-  position:relative; isolation:isolate; overflow:hidden; min-height:116px;
-  display:flex; align-items:center; gap:18px; padding:20px var(--reserve-padding);
-  border:1px solid #ffffff47; border-radius:var(--radius-surface);
-  background:var(--carbon); text-align:left;
-}
-.reserve-methods img {
-  position:absolute; inset:0 0 0 auto; width:55%; height:100%; object-fit:cover;
-  object-position:85% 57%; z-index:-1; mask-image:linear-gradient(90deg, transparent, black 68%);
-  transition:transform .6s var(--ease);
+  min-height:100px; display:flex; align-items:center; justify-content:center;
+  gap:18px; padding:16px var(--reserve-padding); text-align:left;
+  border:1px solid #ffffff66; border-radius:var(--radius-surface);
+  --method-fill:var(--panel); background:var(--method-fill); color:var(--pearl);
 }
 .reserve-methods strong {
   display:block; font:400 clamp(24px,2.1vw,32px)/1.3 var(--display);
@@ -51,14 +46,14 @@
 .reserve-methods span span { display:block; margin-top:4px; font-size:14px; color:#d5d5d3 }
 .reserve-methods button::before {
   content:''; flex:none; width:22px; height:22px; border-radius:50%;
-  border:2px solid var(--muted); box-shadow:inset 0 0 0 4px var(--carbon);
+  border:2px solid #ccc; box-shadow:inset 0 0 0 4px var(--method-fill);
   transition:background-color .2s, border-color .2s;
 }
 .reserve-methods button[aria-pressed=false]:hover { border-color:var(--pearl) }
-.reserve-methods [aria-pressed=true] { border-color:var(--rosso); box-shadow:inset 0 -2px var(--rosso) }
-.reserve-methods [aria-pressed=true]::before { border-color:var(--rosso); background:var(--pearl); animation:reserve-check .26s var(--ease) }
+.reserve-methods [aria-pressed=true] { --method-fill:var(--rosso); color:white; border-color:var(--rosso) }
+.reserve-methods [aria-pressed=true] span span { color:white }
+.reserve-methods [aria-pressed=true]::before { border-color:white; background:white; animation:reserve-check .26s var(--ease) }
 @media (prefers-reduced-motion:no-preference) {
-  .reserve-methods button:is(:hover,:focus-visible) img { transform:scale(1.06) }
   .reserve-methods button:enabled:hover:not(:active), .reserve-presets button:enabled:hover:not(:active) { transform:translateY(-2px) }
 }
 @keyframes reserve-pop {
@@ -96,6 +91,7 @@
 .reserve-quote select { background:var(--carbon-2) }
 .reserve-page :is(select,input,textarea):hover { border-color:#ffffff75 }
 .reserve-estimate { align-self:center }
+.reserve-estimate small { display:block; font-size:12px; margin-top:5px; color:#c2c6c8 }
 .reserve-form fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:18px }
 .reserve-form label { display:grid; gap:6px; min-width:0; font-size:13px; font-weight:750 }
 .reserve-form textarea { resize:vertical }
@@ -123,6 +119,7 @@
 .reserve-presets button { position:relative; text-align:left; padding:14px 16px }
 .reserve-presets strong { display:block; font-weight:800; font-size:16px }
 .reserve-presets span { font-size:13px; color:#c2c6c8 }
+.reserve-presets b { display:block; font-size:15px; margin-top:6px; white-space:nowrap }
 .reserve-presets button::before {
   content:''; position:absolute; right:18px; top:17px; width:5px; height:15px;
   transform:skew(-22deg); color:#ffffff40; background:currentColor; transition:color .2s;
@@ -132,7 +129,24 @@
 .reserve-presets [aria-pressed=true] { background:var(--rosso); border-color:var(--rosso); color:white }
 .reserve-presets [aria-pressed=true] span, .reserve-presets [aria-pressed=true]::before { color:white }
 .reserve-presets button:hover { border-color:#ffffff8c }
-.reserve-custom { align-items:center; min-height:44px; margin-block:6px 2px }
+.reserve-breakdown {
+  position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:baseline;
+  gap:8px; padding:14px 0; margin-top:16px; border-block:1px solid var(--line);
+  background:var(--carbon-2); font-variant-numeric:tabular-nums;
+}
+.reserve-breakdown dt, .reserve-form-total span {
+  color:#c2c6c8; font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+}
+.reserve-breakdown dd { font-weight:750; font-size:16px; margin-top:4px; white-space:nowrap }
+.reserve-breakdown > div:last-child { text-align:right }
+.reserve-breakdown > div:last-child dd, .reserve-form-total strong {
+  font:400 24px/1.2 var(--display); letter-spacing:.02em; animation:quote .26s var(--ease);
+}
+.reserve-form-total {
+  display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+  margin-top:16px; padding-top:16px; border-top:1px solid var(--line);
+}
+.reserve-custom { align-items:center; min-height:44px; margin-block:4px 2px }
 .reserve-custom span { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; color:#c2c6c8 }
 .reserve-custom .text-link { min-height:44px; font-size:11px; letter-spacing:.05em }
 .reserve-choices { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
@@ -140,9 +154,11 @@
   display:flex; align-items:center; cursor:pointer; padding:10px 12px; gap:11px; min-height:50px;
   font-size:14px; font-weight:650; color:#c2c6c8; transition:background-color .2s, color .2s, border-color .2s;
 }
+.reserve-choices small { margin-left:auto; white-space:nowrap; font-size:13px; font-weight:750; color:var(--pearl) }
+.reserve-choices span { overflow-wrap:anywhere }
 .reserve-choices label:has(:checked) { background:var(--panel); color:var(--pearl); border-color:#ffffff47 }
 .reserve-choices input {
-  appearance:none; width:19px; height:19px; flex:none; cursor:pointer; border-radius:4px;
+  scroll-margin-block:40px; appearance:none; width:19px; height:19px; flex:none; cursor:pointer; border-radius:4px;
   border:1px solid #ffffff63; display:grid; place-items:center;
 }
 .reserve-choices input:checked { background:var(--rosso); border-color:var(--rosso); animation:reserve-check .24s var(--ease) }
@@ -181,7 +197,6 @@
   .reserve-page .wrap { width:calc(100% - 48px) }
   .reserve-methods button { gap:12px; padding-inline:18px }
   .reserve-methods span span { font-size:13px }
-  .reserve-methods img { width:46%; mask-image:linear-gradient(90deg, transparent 12%, black 85%) }
   .reserve-grid, .reserve-phone { grid-template-columns:minmax(0,1fr) }
   .reserve-quote .reserve-jump { grid-column:1/-1; display:flex; min-height:44px; margin:8px 0 -12px }
   .reserve-quote { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px }
@@ -212,7 +227,7 @@
   .reserve-methods { gap:10px }
   .reserve-methods button { min-height:84px; padding:14px; gap:10px }
   .reserve-methods strong { font-size:clamp(18px,4.6vw,24px) }
-  .reserve-methods button::before { width:18px; height:18px; box-shadow:inset 0 0 0 3px var(--carbon) }
+  .reserve-methods button::before { width:18px; height:18px; box-shadow:inset 0 0 0 3px var(--method-fill) }
   .reserve-methods span span { display:none }
   .reserve-presets button { padding:12px }
   .reserve-presets button::before { right:13px; top:15px }
@@ -221,11 +236,15 @@
 }
 @media (max-width:560px) {
   .reserve-methods button { min-height:72px; justify-content:center; gap:8px; padding:12px 4px }
-  .reserve-methods img { display:none }
   .reserve-presets { grid-template-columns:1fr 1.2fr 1fr; gap:6px; margin-top:16px }
   .reserve-presets button { padding:11px 2px; text-align:center }
   .reserve-presets strong { font-size:14px }
   .reserve-presets span { font-size:12px }
+  .reserve-presets b { font-size:13px }
+  .reserve-breakdown { padding-block:12px }
+  .reserve-breakdown dt { font-size:10px; letter-spacing:.04em }
+  .reserve-breakdown dd { font-size:14px }
+  .reserve-breakdown > div:last-child dd { font-size:20px }
   .reserve-presets button::before { display:none }
   .reserve-choices { grid-template-columns:minmax(0,1fr); gap:6px }
   .reserve-choices label { min-height:46px }
@@ -237,6 +256,9 @@
   .reserve-scope-title { column-gap:4px }
   .reserve-scope-title > span { font-size:12px }
   .reserve-presets strong { font-size:13px }
+  .reserve-presets b, .reserve-choices small { font-size:12px }
+  .reserve-choices label { padding-inline:9px; gap:8px }
+  .reserve-breakdown dd { font-size:13px }
   .reserve-custom { gap:4px }
   .reserve-custom span, .reserve-custom .text-link { font-size:10px }
   .reserve-form fieldset { grid-template-columns:minmax(0,1fr) }
