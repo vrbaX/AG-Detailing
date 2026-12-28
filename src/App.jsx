@@ -10,12 +10,12 @@ import { calculate, readQuote, quoteParams, services, vehicleFactors, conditionF
 const AccountPage = lazy(loadAccount)
 
 const faqs = [
-  ['Zvládnete detailing na počkání?', 'O exteriér se často postaráme už za dvě hodiny. Pokud si přejete vyčistit i interiér, potřebný čas odhadneme podle velikosti a stavu vozu. Řekněte nám, kdy potřebujete vůz zpět. Rádi s vámi najdeme termín, který bude vyhovovat vám i nám.'],
-  ['Mohu se objednat online bez registrace?', <>
-    Ano. Na webu jednoduše vyberete službu, zadáte jméno a telefon a navrhnete termín, který vám vyhovuje. Podrobnosti s vámi doladíme po telefonu a rezervaci vám potvrdíme.
-    Spěcháte? Zavolejte nám na <PhoneLink />{contact.isExample && ' (testovací číslo)'} a společně najdeme nejbližší volný termín.
+  ['Zvládneme detailing vašeho vozu na počkání?', 'O exteriér se často postaráme už za dvě hodiny. Rádi vám vyčistíme i interiér, od koberců až po čalounění. Při objednání nám řekněte, kdy vůz potřebujete zpět. Podle jeho velikosti a stavu odhadneme potřebný čas a společně najdeme termín, který bude vyhovovat vám i nám.'],
+  ['Domluvíme si termín i bez registrace?', <>
+    Ano. Na webu jednoduše vyberete službu, zadáte jméno a telefon a navrhnete, kdy se vám hodí přijet. Zavoláme vám, společně doladíme péči o váš vůz a potvrdíme vám termín.
+    Chcete k nám přijet co nejdřív? Zavolejte nám na <PhoneLink />{contact.isExample && ' (testovací číslo)'} a rádi vám nabídneme nejbližší volný termín.
   </>],
-  ['Zbavíte vůz škrábanců i bez přelakování?', 'Jemné škrábance často odstraníme strojním leštěním a vrátíme laku hluboký lesk. Ošetříme i hlubší škrábance. Ještě před zahájením práce vám přímo na voze ukážeme, které můžeme bezpečně rozleštit, které dokážeme zmírnit a kde už je potřeba oprava laku.'],
+  ['Odstraníme škrábance i bez přelakování?', 'Jemné škrábance často odstraníme strojním leštěním a vrátíme laku hluboký lesk. Ošetříme i hlubší škrábance. Přijeďte za námi do Stříbra. Společně si váš vůz prohlédneme a ukážeme vám, které škrábance můžeme bezpečně rozleštit, které zmírnit a kde už je potřeba oprava laku.'],
   ['Kdy se dozvím konečnou cenu?', 'Konečnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu. V kalkulačce si předem ověříte orientační cenu a při rezervaci si vyberete službu, která odpovídá vašim potřebám i rozpočtu. Zaplatíte jen za práci, na které se předem domluvíme.'],
 ]
 
