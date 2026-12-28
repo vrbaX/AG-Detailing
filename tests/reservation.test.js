@@ -6,9 +6,9 @@ import { planSummary, presets, readReservation, reservationParams } from '../src
 
 test('all services use the same size and condition prices in the calculator and reservations', () => {
   const prices = {
-    normal: { compact: 1800, sedan: 2200, suv: 2600, van: 3000 },
-    dirty: { compact: 2200, sedan: 2600, suv: 3000, van: 3400 },
-    heavy: { compact: 2500, sedan: 3000, suv: 3500, van: 4000 },
+    normal: { compact: 1800, sedan: 2200, suv: 2600, van: 2800 },
+    dirty: { compact: 2200, sedan: 2600, suv: 3000, van: 3200 },
+    heavy: { compact: 2500, sedan: 3000, suv: 3500, van: 3800 },
   }
   for (const service of services) for (const vehicle of vehicleSizes) for (const condition of conditions) {
     const quote = calculate(service.id, vehicle.id, condition.id)
@@ -89,9 +89,9 @@ test('extra fees are counted once and only the base scales with vehicle and cond
   params.set('stav', 'heavy')
   const van = readReservation(params)
   assert.equal(van.extras, 850)
-  assert.equal(van.total, 4000 + 850)
+  assert.equal(van.total, 3800 + 850)
   params.set('volby', '')
-  assert.equal(readReservation(params).total, 4000)
+  assert.equal(readReservation(params).total, 3800)
 })
 
 test('package prices match the sum of their items and stay consistent across booking methods', () => {

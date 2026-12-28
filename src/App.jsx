@@ -122,11 +122,14 @@ function LandingPage() {
         <div className="wrap pricing-layout">
           <div>
             <SectionHeading title="Orientační ceník" />
-            <p>Uvedené ceny platí pro malý vůz a jednu službu bez doplňků.</p>
+            <p>Základní cena platí pro malý vůz a jednu službu bez doplňků.</p>
             <div className="prices">
-              {conditions.map(({ id, label, base, perSize }) => (
+              {conditions.map(({ id, label, base, perSize, vanPrice }) => (
                 <div key={id} className="price-row reveal">
-                  <span>{label}<small>+{perSize} Kč za každou další velikost</small></span>
+                  <span>{label}
+                    <small>+{perSize} Kč za každou další velikost až po SUV</small>
+                    <small>Dodávka / velký vůz {vanPrice.toLocaleString('cs-CZ')}&nbsp;Kč</small>
+                  </span>
                   <strong>od {base.toLocaleString('cs-CZ')} Kč</strong>
                 </div>
               ))}

@@ -25,19 +25,21 @@ export const vehicleSizes = [
   { id: 'compact', label: 'Malý vůz', sizeStep: 0 },
   { id: 'sedan', label: 'Sedan / kombi', sizeStep: 1 },
   { id: 'suv', label: 'SUV / crossover', sizeStep: 2 },
-  { id: 'van', label: 'Dodávka / velký vůz', sizeStep: 3 },
+  { id: 'van', label: 'Dodávka / velký vůz' },
 ]
 export const conditions = [
-  { id: 'normal', label: 'Běžný stav', base: 1800, perSize: 400 },
-  { id: 'dirty', label: 'Silnější znečištění', base: 2200, perSize: 400 },
-  { id: 'heavy', label: 'Velmi zanedbaný stav', base: 2500, perSize: 500 },
+  { id: 'normal', label: 'Běžný stav', base: 1800, perSize: 400, vanPrice: 2800 },
+  { id: 'dirty', label: 'Silnější znečištění', base: 2200, perSize: 400, vanPrice: 3200 },
+  { id: 'heavy', label: 'Velmi zanedbaný stav', base: 2500, perSize: 500, vanPrice: 3800 },
 ]
 
 export function calculate(serviceId, vehicleId, conditionId) {
   const service = services.find(item => item.id === serviceId) || services[0]
   const vehicle = vehicleSizes.find(item => item.id === vehicleId) || vehicleSizes[1]
   const condition = conditions.find(item => item.id === conditionId) || conditions[0]
-  const estimate = condition.base + vehicle.sizeStep * condition.perSize
+  const estimate = vehicle.id === 'van'
+    ? condition.vanPrice
+    : condition.base + vehicle.sizeStep * condition.perSize
   return { service, vehicle, condition, estimate }
 }
 
