@@ -16,6 +16,7 @@ export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
       return
     }
     if (fields.email.trim() && !/^[^@\s]+@[^@\s]+[.][^@\s]+$/.test(fields.email.trim())) {
+      event.currentTarget.elements.email.closest('details').open = true
       setError('Zadejte platný e-mail nebo toto pole ponechte prázdné.')
       return
     }
@@ -33,39 +34,46 @@ export default function GuestBookingForm({ plan, busy, onBusy, onSent }) {
 
   return (
     <form method="post" id="termin" tabIndex={-1} className="reserve-form" onSubmit={submit} aria-busy={busy}>
-      <h2>Termín a kontakt<span>.</span></h2>
-      <p>Navrhněte čas přistavení ve Stříbře. Termín potvrdíme telefonicky.</p>
+      <div className="reserve-form-heading">
+        <img src="/images/studio.webp" alt="" loading="lazy" />
+        <span className="eyebrow">Stříbro</span>
+        <h2>Termín a kontakt<span>.</span></h2>
+      </div>
+      <p>Navrhněte čas přistavení. Termín potvrdíme telefonicky.</p>
       <fieldset disabled={busy}>
         <label>Datum<input required name="date" type="date" min={today} /></label>
         <label>Čas přistavení<input required name="time" type="time" /></label>
-        <label className="reserve-wide">Jméno a příjmení
-          <input required name="name" autoComplete="name" maxLength={100} pattern=".*\S.*" />
+        <label>Jméno a příjmení
+          <input required name="name" autoComplete="name" placeholder="Jan Novák" maxLength={100} pattern=".*\S.*" />
         </label>
-        <label className="reserve-wide">Telefon
-          <input required name="phone" type="tel" autoComplete="tel" maxLength={30} />
+        <label>Telefon
+          <input required name="phone" type="tel" autoComplete="tel" placeholder="+420 123 456 789" maxLength={30} />
         </label>
         <details className="reserve-wide">
-          <summary>Doplnit e-mail, vůz nebo poznámku</summary>
-          <label className="reserve-wide">E-mail (volitelné)
+          <summary><span>E-mail, vůz a poznámka</span> <small>Volitelné</small></summary>
+          <label>E-mail
             <input name="email" type="email" onInvalid={event => { event.target.closest('details').open = true }} autoComplete="email" maxLength={254} />
           </label>
-          <label className="reserve-wide">Značka a model vozu (volitelné)
+          <label>Značka a model vozu
             <input name="vehicle" placeholder="Např. Škoda Octavia" maxLength={100} />
           </label>
-          <label className="reserve-wide">Poznámka (volitelné)
+          <label>Poznámka
             <textarea name="note" rows="2" maxLength={700} />
           </label>
         </details>
       </fieldset>
       {!plan.indices.length && <p role="status">Vyberte alespoň jednu položku péče.</p>}
       {error && <p role="alert">{error}</p>}
-      <div className="reserve-form-total">
-        <span>Odhad celkem</span>
-        <strong key={plan.total}>{formatPrice(plan.total)}</strong>
+      <div className="reserve-form-footer">
+        <div className="reserve-form-total">
+          <span>Odhad celkem</span>
+          <strong key={plan.total}>{formatPrice(plan.total)}</strong>
+          <small>{plan.vehicle.label} · {plan.condition.label}</small>
+        </div>
+        <button className="button-primary" type="submit" disabled={busy || !plan.indices.length}>
+          {busy ? 'Odesílám…' : 'Odeslat žádost'}
+        </button>
       </div>
-      <button className="button-primary" type="submit" disabled={busy || !plan.indices.length}>
-        {busy ? 'Odesílám…' : 'Odeslat žádost'}
-      </button>
     </form>
   )
 }

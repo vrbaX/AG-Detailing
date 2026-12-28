@@ -92,14 +92,6 @@
 .reserve-page :is(select,input,textarea):hover { border-color:#ffffff75 }
 .reserve-estimate { align-self:center }
 .reserve-estimate small { display:block; font-size:12px; margin-top:5px; color:#c2c6c8 }
-.reserve-form fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:18px }
-.reserve-form label { display:grid; gap:6px; min-width:0; font-size:13px; font-weight:750 }
-.reserve-form textarea { resize:vertical }
-.reserve-wide { grid-column:1/-1 }
-.reserve-form summary { min-height:44px; padding:11px 0; cursor:pointer; font-weight:700; font-size:14px }
-.reserve-form summary:hover { text-decoration:underline var(--rosso) 2px; text-underline-offset:5px }
-.reserve-form details label { margin:12px 0 }
-.reserve-form [role=alert], .reserve-form [role=status] { color:#ffc1bf; margin-top:8px }
 .reserve-phone .text-link { margin-top:12px; min-height:44px }
 .reserve-estimate strong {
   display:block; animation:quote .26s var(--ease); white-space:nowrap; font:400 clamp(24px,2vw,32px)/1.1 var(--display); letter-spacing:.025em;
@@ -142,10 +134,6 @@
 .reserve-breakdown > div:last-child dd, .reserve-form-total strong {
   font:400 24px/1.2 var(--display); letter-spacing:.02em; animation:quote .26s var(--ease);
 }
-.reserve-form-total {
-  display:flex; justify-content:space-between; align-items:baseline; gap:8px;
-  margin-top:16px; padding-top:16px; border-top:1px solid var(--line);
-}
 .reserve-custom { align-items:center; min-height:44px; margin-block:4px 2px }
 .reserve-custom span { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; color:#c2c6c8 }
 .reserve-custom .text-link { min-height:44px; font-size:11px; letter-spacing:.05em }
@@ -172,8 +160,95 @@
 .reserve-options .reserve-pricing-note {
   margin-top:18px; padding-top:14px; border-top:1px solid var(--line); font-size:13px;
 }
-.reserve-form { background:var(--panel); animation-delay:.08s }
-.reserve-form .button-primary { width:100%; margin-top:12px }
+.reserve-form {
+  container-type:inline-size; overflow:clip; background:var(--panel); animation-delay:.08s;
+  padding-block:0; scroll-margin-block:16px;
+}
+.reserve-form-heading, .reserve-form-footer {
+  margin-inline:calc(-1 * var(--reserve-padding)); padding:var(--reserve-padding);
+}
+.reserve-form-heading {
+  position:relative; isolation:isolate; overflow:hidden; background:var(--carbon);
+  border-bottom:1px solid var(--line); padding-block:clamp(24px,6cqi,32px);
+}
+.reserve-form-heading img {
+  position:absolute; z-index:-1; inset:0 0 0 auto; width:62%; height:100%;
+  object-fit:cover; object-position:right 52%; mask-image:linear-gradient(90deg,transparent 4%,black 60%);
+  animation:develop .62s var(--ease);
+}
+.reserve-form-heading h2 {
+  margin:9px 0 0; font-size:clamp(25px,7.2cqi,36px); animation:headline .46s .08s var(--ease) backwards;
+}
+.reserve-form-heading + p { margin:20px 0; color:#c2c6c8; text-wrap:pretty }
+.reserve-form fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 14px }
+.reserve-form label { display:grid; gap:7px; min-width:0; font-size:13px; font-weight:750 }
+.reserve-form fieldset > label { animation:rise .42s .1s var(--ease) backwards }
+.reserve-form fieldset > label:nth-child(n+3) { animation-delay:.16s }
+.reserve-form :is(input,textarea) { min-height:50px; padding:12px; font-size:16px; font-weight:550 }
+.reserve-form :is(input,textarea)::placeholder { color:var(--muted); font-weight:450 }
+.reserve-form :is(input,textarea):focus {
+  outline:2px solid var(--pearl); outline-offset:2px; background:var(--carbon-2); border-color:var(--rosso);
+}
+.reserve-form textarea { resize:vertical }
+.reserve-wide { grid-column:1/-1 }
+.reserve-form details { border-top:1px solid var(--line) }
+.reserve-form details label { margin:4px 0 16px }
+.reserve-form summary {
+  position:relative; display:flex; align-items:center; gap:10px; min-height:56px; padding:10px 0 10px 26px; cursor:pointer;
+  font-weight:750; font-size:14px; list-style:none;
+}
+.reserve-form summary::-webkit-details-marker { display:none }
+.reserve-form summary small { color:#b8bbbe; font-size:12px; font-weight:550; margin-left:auto }
+.reserve-form summary::before, .reserve-form summary::after {
+  content:''; position:absolute; left:1px; width:14px; height:2px; background:currentColor;
+  transition:transform .24s var(--ease);
+}
+.reserve-form summary::after { transform:rotate(90deg) }
+.reserve-form details[open] summary::after { transform:rotate(180deg) }
+.reserve-form summary span {
+  text-decoration:underline transparent 2px; text-underline-offset:7px;
+  transition:text-decoration-color .2s,text-underline-offset .2s;
+}
+.reserve-form summary:is(:hover,:focus-visible) span { text-decoration-color:var(--rosso); text-underline-offset:5px }
+@media (prefers-reduced-motion:no-preference) {
+  @supports (interpolate-size:allow-keywords) {
+    .reserve-form details::details-content {
+      interpolate-size:allow-keywords; height:0; opacity:0; overflow:clip; overflow-clip-margin:5px;
+      transition:height .3s var(--ease),opacity .2s,content-visibility .3s allow-discrete;
+    }
+    .reserve-form details[open]::details-content { height:auto; opacity:1 }
+  }
+}
+.reserve-form [role=alert], .reserve-form [role=status] {
+  border-left:3px solid var(--rosso); color:#ffc1bf; padding-left:12px; margin-bottom:16px;
+  animation:rise .4s var(--ease);
+}
+.reserve-form-footer {
+  border-top:1px solid var(--line); background:var(--carbon-surface); animation:rise .44s .2s var(--ease) backwards;
+}
+.reserve-form-total {
+  display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:3px 12px;
+}
+.reserve-form-total strong { font-size:30px }
+.reserve-form-total small { grid-column:1/-1; color:#c2c6c8; font-size:13px }
+.reserve-form .button-primary { width:100%; margin-top:18px }
+@container (min-width:560px) {
+  .reserve-form-footer { display:flex; align-items:center; gap:32px }
+  .reserve-form-total { flex:1 }
+  .reserve-form .button-primary { width:40%; margin-top:0 }
+}
+@container (max-width:345px) {
+  .reserve-form fieldset { gap:14px 10px }
+  .reserve-form fieldset > label:nth-child(n+3) { grid-column:1/-1 }
+  .reserve-form :is([type=date],[type=time]) { padding-inline:7px }
+  .reserve-form-heading img { width:53%; mask-image:linear-gradient(90deg,transparent 10%,black 75%) }
+  .reserve-form summary { font-size:13px; gap:6px }
+}
+@container (max-width:314px) {
+  .reserve-form fieldset { grid-template-columns:minmax(0,1fr) }
+  .reserve-form-heading h2 { font-size:22px }
+  .reserve-form-heading img { width:48% }
+}
 .reserve-form .button-primary:disabled { background:#43474a; color:var(--pearl); transform:none; cursor:not-allowed }
 
 .reserve-page .contact-details { margin-top:18px; padding-top:16px; overflow-wrap:anywhere; font-size:14px }
@@ -222,7 +297,7 @@
   .reserve-quote-fields[data-expanded=false] { display:none }
   .reserve-quote-fields { grid-column:1/-1; display:grid; gap:12px; animation:rise .4s var(--ease) }
   .reserve-quote .reserve-jump { grid-column:2; justify-self:end; margin:0; font-size:11px }
-  .reserve-quote select, .reserve-form :is(input,textarea) { font-size:16px; padding-inline:7px }
+  .reserve-quote select { font-size:16px; padding-inline:7px }
   .reserve-quote-fields span, .reserve-estimate span { font-size:10px; margin-bottom:4px }
   .reserve-methods { gap:10px }
   .reserve-methods button { min-height:84px; padding:14px; gap:10px }
@@ -261,7 +336,6 @@
   .reserve-breakdown dd { font-size:13px }
   .reserve-custom { gap:4px }
   .reserve-custom span, .reserve-custom .text-link { font-size:10px }
-  .reserve-form fieldset { grid-template-columns:minmax(0,1fr) }
   .reserve-quote select { padding-inline:4px }
 }
 @media (max-height:520px) {
