@@ -6,6 +6,7 @@ import { getSupabase, supabaseConfigured } from '../lib/supabase'
 import { accountCallback, clearAuthLink, readAuthLink } from '../lib/authLinks'
 import { reservationLink } from '../lib/accountBooking'
 import { statusLabels } from '../lib/bookingStatus'
+import { CustomerJob, JobDetails } from './CustomerJob'
 import StaffDashboard from './StaffDashboard'
 import ReservationCalendar from './ReservationCalendar'
 import { animateChange } from '../lib/navigation'
@@ -35,9 +36,6 @@ function priorityBooking(bookings) {
 const expiredLink = 'Odkaz už není platný. Nechte si poslat nový odkaz pro obnovu hesla.'
 
 const isPast = booking => ['completed', 'cancelled'].includes(booking.status)
-const progressSteps = ['pending', 'confirmed', 'in_progress', 'quality_check', 'ready_for_pickup', 'completed']
-const progressLabels = ['Přijato', 'Potvrzeno', 'V realizaci', 'Kontrola', 'Připraveno', 'Dokončeno']
-
 
 function getFriendlyError(error, context = 'general') {
   const message = String(error?.message || '').toLowerCase()
@@ -154,6 +152,7 @@ export default function AccountPage() {
   const [yearOptions] = useState(() => Array.from({ length: new Date().getFullYear() - 1885 }, (_, index) => String(new Date().getFullYear() + 1 - index)))
   const [showVehicleForm, setShowVehicleForm] = useState(false)
   const [feedbackTarget, setFeedbackTarget] = useState('')
+  const [detailId, setDetailId] = useState(null)
   const [filter, setFilter] = useState(() => history.state?.jobFilter || 'all')
 
   function filterJobs(value) {
@@ -244,6 +243,7 @@ export default function AccountPage() {
   useEffect(() => {
     if (!session?.user) {
       anchorOpened.current = false
+      setDetailId(null)
       setReadyFor(null)
       setShowVehicleForm(false)
       setFeedbackTarget('')
@@ -507,17 +507,14 @@ export default function AccountPage() {
   const featuredBooking = useMemo(() => currentProfile?.role === 'customer' ? priorityBooking(bookings) : null, [currentProfile?.role, bookings])
   const featuredVehicle = featuredBooking && vehicles.find(vehicle => vehicle.id === featuredBooking.vehicle_id)
   const featuredService = featuredBooking && services.find(service => service.id === featuredBooking.service_id)
-  const newestUpdate = useMemo(() => {
-    const map = {}
-    updates.forEach(item => { if (!map[item.booking_id]) map[item.booking_id] = item })
-    return map
-  }, [updates])
-  const latestProgressStatus = useMemo(() => {
-    const map = {}
-    updates.forEach(item => {
-      if (!map[item.booking_id] && progressSteps.includes(item.status)) map[item.booking_id] = item.status
-    })
-    return map
+  const customerUpdates = useMemo(() => {
+    const jobs = new Map()
+    for (const update of updates) {
+      if (!update.visible_to_customer) continue
+      if (!jobs.has(update.booking_id)) jobs.set(update.booking_id, [])
+      jobs.get(update.booking_id).push(update)
+    }
+    return jobs
   }, [updates])
 
   if (!session) return (
@@ -583,6 +580,7 @@ export default function AccountPage() {
       <button type="button" onClick={() => { setError(''); setMessage('') }}>Zavřít</button>
     </div>
   )
+  const detail = detailId && bookings.find(job => job.id === detailId)
   const pastCount = bookings.filter(isPast).length
   const visibleJobs = filter === 'all' ? bookings : bookings.filter(job => isPast(job) === (filter === 'past'))
   const reservationUrl = vehicles.length ? reservationLink() : '/rezervace'
@@ -647,10 +645,13 @@ export default function AccountPage() {
                 </>}
               </div>
               <span className={`staff-status status-${featuredBooking.status}`}>{statusLabels[featuredBooking.status]}</span>
-              <a className="account-text-button" onClick={event => {
-                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) filterJobs('all')
-              }} href={`#zakazka-${featuredBooking.id}`}>Detail zakázky</a>
+              <button type="button" className="account-text-button" aria-haspopup="dialog"
+                onClick={() => setDetailId(featuredBooking.id)}>Detail zakázky</button>
             </section>}
+            {detail && <JobDetails booking={detail} updates={customerUpdates.get(detail.id) || []}
+              vehicle={vehicles.find(item => item.id === detail.vehicle_id)}
+              service={services.find(item => item.id === detail.service_id)}
+              onDismiss={() => setDetailId(null)} />}
             <div className="customer-workspace">
               <section className="account-section" id="garaz" tabIndex={-1}>
                 <div className="account-section-title">
@@ -701,52 +702,12 @@ export default function AccountPage() {
                   ))}
                 </div>}
                 <div className="customer-booking-list" key={filter}>
-                  {visibleJobs.map(booking => {
-                    const update = newestUpdate[booking.id]
-                    const vehicle = vehicles.find(v => v.id === booking.vehicle_id)
-                    const service = services.find(s => s.id === booking.service_id)
-                    const currentStatus = booking.status === 'rescheduled'
-                      ? (latestProgressStatus[booking.id] || 'confirmed')
-                      : booking.status
-                    const currentStep = progressSteps.indexOf(currentStatus)
-                    const progressPercent = Math.max(0, currentStep) / (progressSteps.length - 1) * 100
-                    return <article className="customer-booking" id={`zakazka-${booking.id}`} tabIndex={-1} key={booking.id}>
-                      <div className="customer-booking-head">
-                        <div>
-                          <span className={`staff-status status-${booking.status}`}>{statusLabels[booking.status] || booking.status}</span>
-                          <h3>{vehicle ? `${vehicle.make} ${vehicle.model}` : 'Vozidlo'}</h3>
-                          {service && <p>{service.name}</p>}
-                          <dl className="job-dates">
-                            <div><dt>Přistavení</dt><dd>{localDate(booking.start_at)}</dd></div>
-                            <div><dt>Odhad dokončení</dt><dd>{localDate(booking.estimated_end_at)}</dd></div>
-                          </dl>
-                        </div>
-                        {isPast(booking) && vehicle && service &&
-                          <a className="account-outline-button" href={reservationLink(service.name)} data-vehicle={vehicle.id}>
-                            Rezervovat znovu
-                          </a>}
-                      </div>
-                      {!isPast(booking) && (
-                        <>
-                          {booking.status === 'rescheduled' && <div className="booking-exception">U zakázky se mění termín. Aktuální průběh níže vychází z posledního potvrzeného kroku.</div>}
-                          <div className="booking-progress-visual">
-                            <div className="booking-progress" role="progressbar" aria-label="Průběh zakázky" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progressPercent)}>
-                              <div className="booking-progress-fill" style={{width: progressPercent + '%'}} />
-                            </div>
-                            <div className="booking-progress-steps">
-                              {progressSteps.map((step, index) => (
-                                <div className={`booking-progress-step ${index < currentStep ? 'is-done' : ''} ${index === currentStep ? 'is-current' : ''}`} key={step}>
-                                  <span className="booking-progress-node">{index + 1}</span>
-                                  <span className="booking-progress-label">{progressLabels[index]}</span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        </>
-                      )}
-                      {update?.message && update.message !== statusLabels[booking.status] && <p className="booking-update">{update.message}</p>}
-                    </article>
-                  })}
+                  {visibleJobs.map(booking => (
+                    <CustomerJob key={booking.id} booking={booking} past={isPast(booking)}
+                      vehicle={vehicles.find(item => item.id === booking.vehicle_id)}
+                      service={services.find(item => item.id === booking.service_id)}
+                      updates={customerUpdates.get(booking.id) || []} onDetails={setDetailId} />
+                  ))}
                   {!visibleJobs.length && <p className="account-empty" role="status">
                     {!bookings.length ? 'Tady uvidíte termíny a průběh péče o své vozy.' :
                       filter === 'active' ? 'Nemáte žádné aktivní zakázky.' : 'Zatím nemáte žádné uzavřené zakázky.'}
