@@ -169,6 +169,7 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .price-row,.faq-item button { display:flex; gap:14px; justify-content:space-between; align-items:center; padding:24px 0; font-weight:700 }
 .price-row,.faq-item { border-bottom:1px solid var(--line) }
 .price-row { align-items:baseline }
+.price-row small { display:block; margin-top:5px; color:var(--muted); font-size:13px; font-weight:500 }
 .price-row strong { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:18px }
 .price-calculator { background:var(--carbon-2); box-shadow:0 12px 40px #0005,inset 0 1px #ffffff0a; padding:clamp(24px,3vw,48px); border:1px solid var(--line); border-radius:5px }
 .price-calculator h3 { margin:0 0 26px; font-size:34px }

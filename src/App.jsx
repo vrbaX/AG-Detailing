@@ -5,7 +5,7 @@ import { loadAccount, useNavigation } from './lib/navigation'
 import { contact } from './contact'
 import { PhoneLink, ContactDetails } from './components/ContactDetails'
 import ReservationPage from './components/ReservationPage'
-import { calculate, readQuote, quoteParams, services, vehicleFactors, conditionFactors } from './lib/calculator'
+import { calculate, readQuote, quoteParams, services, vehicleSizes, conditions } from './lib/calculator'
 
 const AccountPage = lazy(loadAccount)
 
@@ -33,12 +33,12 @@ function PriceCalculator({ quote, onChange, reservationUrl }) {
         </label>
         <label>Velikost vozidla
           <select value={vehicle.id} onChange={event => onChange({ vehicleId: event.target.value })}>
-            {vehicleFactors.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            {vehicleSizes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
         <label>Stav vozidla
           <select value={condition.id} onChange={event => onChange({ conditionId: event.target.value })}>
-            {conditionFactors.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            {conditions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
       </div>
@@ -46,7 +46,7 @@ function PriceCalculator({ quote, onChange, reservationUrl }) {
         <div><span>ODHAD CENY</span><strong key={estimate}>{estimate.toLocaleString('cs-CZ')} Kč</strong></div>
         <a href={reservationUrl} className="button-primary">Rezervovat</a>
       </div>
-      <p className="price-calculator-footnote">Odhad vychází z ukázkových cen pro osobní vozy.</p>
+      <p className="price-calculator-footnote">Přesnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu.</p>
     </section>
   )
 }
@@ -122,11 +122,12 @@ function LandingPage() {
         <div className="wrap pricing-layout">
           <div>
             <SectionHeading title="Orientační ceník" />
-            <p>Přesnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu.</p>
+            <p>Uvedené ceny platí pro malý vůz a jednu službu bez doplňků.</p>
             <div className="prices">
-              {services.map(({ id, name, base }) => (
+              {conditions.map(({ id, label, base, perSize }) => (
                 <div key={id} className="price-row reveal">
-                  <span>{name}</span><strong>od {base.toLocaleString('cs-CZ')} Kč</strong>
+                  <span>{label}<small>+{perSize} Kč za každou další velikost</small></span>
+                  <strong>od {base.toLocaleString('cs-CZ')} Kč</strong>
                 </div>
               ))}
             </div>

@@ -1,13 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { guestRequest } from '../src/lib/guestBooking.js'
-import { calculate, readQuote, quoteParams, services, vehicleFactors, conditionFactors } from '../src/lib/calculator.js'
+import { calculate, readQuote, quoteParams, services, vehicleSizes, conditions } from '../src/lib/calculator.js'
 import { planSummary, presets, readReservation, reservationParams } from '../src/lib/reservation.js'
 
-test('all calculator combinations reach reservations with the same rounded estimate', () => {
-  for (const service of services) for (const vehicle of vehicleFactors) for (const condition of conditionFactors) {
+test('all services use the same size and condition prices in the calculator and reservations', () => {
+  const prices = {
+    normal: { compact: 1800, sedan: 2200, suv: 2600, van: 3000 },
+    dirty: { compact: 2200, sedan: 2600, suv: 3000, van: 3400 },
+    heavy: { compact: 2500, sedan: 3000, suv: 3500, van: 4000 },
+  }
+  for (const service of services) for (const vehicle of vehicleSizes) for (const condition of conditions) {
     const quote = calculate(service.id, vehicle.id, condition.id)
-    assert.equal(quote.estimate, Math.round(service.base * vehicle.factor * condition.factor / 100) * 100)
+    assert.equal(quote.estimate, prices[condition.id][vehicle.id])
     assert.deepEqual(readQuote(quoteParams(quote)), quote)
     const plan = readReservation(quoteParams(quote))
     assert.equal(plan.method, null)
@@ -33,7 +38,7 @@ test('each preset supplies editable work for the matching catalog service', () =
 test('empty selections are preserved and unknown IDs and supplied prices are ignored', () => {
   const plan = readReservation(new URLSearchParams('sluzba=exterior&volby=1,1,99,-1,text&cena=1&vuz=compact'))
   assert.deepEqual(plan.indices, [1])
-  assert.equal(plan.estimate, 1500)
+  assert.equal(plan.estimate, 1800)
   assert.deepEqual(readReservation(new URLSearchParams('volby=')).indices, [])
 })
 
@@ -64,13 +69,13 @@ test('extra work survives sharing and fits the guest note limit, including a ful
   }
 })
 
-test('old links with explicit work keep the original selections and base estimate', () => {
+test('old links with explicit work keep the original selections and use current prices', () => {
   const plan = readReservation(new URLSearchParams('sluzba=interior&balicek=exclusive&volby=0,1,2,3'))
   assert.deepEqual(plan.indices.map(i => plan.choices[i].name), [
     'Vysátí interiéru', 'Čištění plastů', 'Tepování koberců', 'Čištění sedadel',
   ])
-  assert.equal(plan.estimate, 2900)
-  assert.equal(plan.total, 3750)
+  assert.equal(plan.estimate, 2200)
+  assert.equal(plan.total, 3050)
   assert.ok(plan.custom)
 })
 
@@ -78,15 +83,15 @@ test('extra fees are counted once and only the base scales with vehicle and cond
   const params = new URLSearchParams('sluzba=interior&volby=0,1,2,2,3,99&cena=1&extras=1&total=1')
   const plan = readReservation(params)
   assert.equal(plan.extras, 850)
-  assert.equal(plan.total, 3750)
-  assert.ok(planSummary(plan).includes('3\u00a0750 Kč'))
+  assert.equal(plan.total, 3050)
+  assert.ok(planSummary(plan).includes('3\u00a0050 Kč'))
   params.set('vuz', 'van')
   params.set('stav', 'heavy')
   const van = readReservation(params)
   assert.equal(van.extras, 850)
-  assert.equal(van.total, 5300 + 850)
+  assert.equal(van.total, 4000 + 850)
   params.set('volby', '')
-  assert.equal(readReservation(params).total, 5300)
+  assert.equal(readReservation(params).total, 4000)
 })
 
 test('package prices match the sum of their items and stay consistent across booking methods', () => {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Brand } from './Navbar'
 import { ContactDetails } from './ContactDetails'
 import GuestBookingForm from './GuestBookingForm'
-import { quoteParams, services, vehicleFactors, conditionFactors } from '../lib/calculator'
+import { quoteParams, services, vehicleSizes, conditions } from '../lib/calculator'
 import { extraCost, formatPrice, presets, readReservation, reservationParams } from '../lib/reservation'
 import '../reservation.css'
 
@@ -35,8 +35,8 @@ function Quote({ plan, update, busy }) {
   const [editing, setEditing] = useState(false)
   const fields = [
     { label: 'Služba', key: 'service', items: services },
-    { label: 'Vozidlo', key: 'vehicle', items: vehicleFactors },
-    { label: 'Stav vozu', key: 'condition', items: conditionFactors },
+    { label: 'Vozidlo', key: 'vehicle', items: vehicleSizes },
+    { label: 'Stav vozu', key: 'condition', items: conditions },
   ]
   return (
     <section className="reserve-quote" aria-label="Údaje z kalkulačky">
@@ -121,7 +121,7 @@ function WebBooking({ plan, update, busy, onBusy, onSent }) {
             Vybráno <b key={plan.indices.length}>{plan.indices.length}</b> z {plan.choices.length}
           </span>
         </div>
-        <p>Balíček si můžete upravit. Uvedené ceny jsou ukázkové.</p>
+        <p>Balíček si můžete upravit. Ceny doplňků jsou ukázkové.</p>
         <div className="reserve-presets" role="group" aria-label="Balíček péče">
           {presets.map(preset => (
             <button type="button" disabled={busy} key={preset.id} aria-pressed={!plan.custom && preset.id === plan.preset.id}
