@@ -10,12 +10,12 @@ import { calculate, readQuote, quoteParams, services, vehicleFactors, conditionF
 const AccountPage = lazy(loadAccount)
 
 const faqs = [
-  ['Jak dlouho trvá detailing?', 'Postaráme se o interiér i exteriér. Délka péče závisí na zvolené službě, velikosti a stavu vozu. Exteriér často zvládneme na počkání, zhruba za dvě hodiny. Dejte nám předem vědět, kdy vůz potřebujete zpět. Rádi s vámi najdeme řešení, které bude vyhovovat oběma stranám.'],
-  ['Je nutné objednat se předem?', <>
-    Ano. Na webu jednoduše vyberete službu, zadáte jméno a telefon a navrhnete termín. Účet nepotřebujete. Termín platí po našem potvrzení.
-    Pokud spěcháte, zavolejte nám na <PhoneLink />{contact.isExample && ' (testovací číslo)'}. Uděláme maximum, abychom pro vás našli co nejbližší termín.
+  ['Zvládnete detailing na počkání?', 'O exteriér se často postaráme už za dvě hodiny. Pokud si přejete vyčistit i interiér, potřebný čas odhadneme podle velikosti a stavu vozu. Řekněte nám, kdy potřebujete vůz zpět. Rádi s vámi najdeme termín, který bude vyhovovat vám i nám.'],
+  ['Mohu se objednat online bez registrace?', <>
+    Ano. Na webu jednoduše vyberete službu, zadáte jméno a telefon a navrhnete termín, který vám vyhovuje. Podrobnosti s vámi doladíme po telefonu a rezervaci vám potvrdíme.
+    Spěcháte? Zavolejte nám na <PhoneLink />{contact.isExample && ' (testovací číslo)'} a společně najdeme nejbližší volný termín.
   </>],
-  ['Lze odstranit všechny škrábance?', 'Ne všechny. Jemné škrábance v čiré vrstvě laku často odstraníme leštěním. Pustíme se i do hlubších škrábanců. Při prohlídce vám ukážeme, které z nich můžeme bezpečně rozleštit a kde už bude potřeba oprava laku.'],
+  ['Zbavíte vůz škrábanců i bez přelakování?', 'Jemné škrábance často odstraníme strojním leštěním a vrátíme laku hluboký lesk. Ošetříme i hlubší škrábance. Ještě před zahájením práce vám přímo na voze ukážeme, které můžeme bezpečně rozleštit, které dokážeme zmírnit a kde už je potřeba oprava laku.'],
   ['Kdy se dozvím konečnou cenu?', 'Konečnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu. V kalkulačce si předem ověříte orientační cenu a při rezervaci si vyberete službu, která odpovídá vašim potřebám i rozpočtu. Zaplatíte jen za práci, na které se předem domluvíme.'],
 ]
 
