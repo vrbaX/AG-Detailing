@@ -336,3 +336,6 @@
   .reserve-hero .wrap { padding-block:16px }
   .reserve-hero h1 { font-size:38px; margin:6px 0 12px }
 }
+.reserve-form .demo-notice { margin:18px 0 }
+.reserve-form .demo-notice details { margin-top:10px }
+.reserve-form .demo-notice summary { display:block; min-height:44px; padding:10px 0 }

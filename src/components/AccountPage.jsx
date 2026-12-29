@@ -2,8 +2,10 @@ import '../portal.css'
 import { Brand } from './Navbar'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Eye, EyeOff, UserRound } from 'lucide-react'
-import { getSupabase, supabaseConfigured } from '../lib/supabase'
-import { accountCallback, clearAuthLink, readAuthLink } from '../lib/authLinks'
+import { getSupabase, supabaseConfigured, verifiedUser, openEmailLink, changeRecoveredPassword, endRecovery, recoveryRemaining } from '../lib/supabase'
+import { minPasswordLength, validNewPassword } from '../lib/session'
+import DemoNotice from './DemoNotice'
+import { accountCallback } from '../lib/authLinks'
 import { reservationLink } from '../lib/accountBooking'
 import { statusLabels } from '../lib/bookingStatus'
 import { CustomerJob, JobDetails } from './CustomerJob'
@@ -22,6 +24,11 @@ const roleLabels = { customer: 'Zákazník', employee: 'Zaměstnanec', admin: 'A
 // A vehicle awaiting collection matters more than a later appointment.
 const bookingPriority = ['ready_for_pickup', 'quality_check', 'in_progress', 'rescheduled', 'confirmed', 'pending']
 
+function finishRecovery(result) {
+  sessionStorage.setItem('ag.recoveryResult', result)
+  location.replace('/ucet')
+}
+
 function priorityBooking(bookings) {
   return bookings.reduce((best, item) => {
     const rank = bookingPriority.indexOf(item.status)
@@ -33,6 +40,8 @@ function priorityBooking(bookings) {
   }, null)
 }
 
+const signupNotice = 'Pokud lze účet založit, pošleme vám potvrzovací e-mail. Pokud už účet máte, přihlaste se nebo obnovte heslo.'
+const sessionEnded = 'Platnost přihlášení skončila. Přihlaste se prosím znovu.'
 const expiredLink = 'Odkaz už není platný. Nechte si poslat nový odkaz pro obnovu hesla.'
 
 const isPast = booking => ['completed', 'cancelled'].includes(booking.status)
@@ -41,8 +50,7 @@ function getFriendlyError(error, context = 'general') {
   const message = String(error?.message || '').toLowerCase()
   if (error?.code === 'same_password') return 'Nové heslo se musí lišit od původního.'
   if (message.includes('invalid login credentials')) return 'Nesprávný e-mail nebo heslo. Zkontrolujte přihlašovací údaje a zkuste to znovu.'
-  if (message.includes('email not confirmed')) return 'Nejdříve potvrďte svou e-mailovou adresu pomocí odkazu v e-mailu.'
-  if (message.includes('user already registered') || message.includes('already been registered')) return 'Účet s touto e-mailovou adresou už existuje. Přihlaste se nebo obnovte heslo.'
+  if (error?.code === 'invalid_credentials' || message.includes('email not confirmed')) return 'Nesprávný e-mail nebo heslo. Zkontrolujte přihlašovací údaje a zkuste to znovu.'
   if (message.includes('password') && (message.includes('weak') || message.includes('short') || message.includes('least'))) return 'Heslo nesplňuje bezpečnostní požadavky. Zvolte silnější heslo.'
   if (message.includes('invalid email') || message.includes('unable to validate email')) return 'Zadejte platnou e-mailovou adresu.'
   if (error?.status === 429 || message.includes('too many requests')) return 'Bylo provedeno příliš mnoho pokusů. Chvíli počkejte a zkuste to znovu.'
@@ -102,8 +110,8 @@ function PasswordField({ label, name = 'password', autoComplete = 'new-password'
       <div className="password-control">
         <input id={id} type={visible ? 'text' : 'password'} name={name}
           autoComplete={autoComplete} autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          placeholder={autoComplete === 'current-password' ? 'Vaše heslo' : 'Minimálně 8 znaků'}
-          minLength={8} required />
+          placeholder={autoComplete === 'current-password' ? 'Vaše heslo' : `Minimálně ${minPasswordLength} znaků`}
+          minLength={autoComplete === 'current-password' ? 1 : minPasswordLength} required />
         <button type="button" className="password-toggle" aria-controls={id}
           aria-label={action} title={action}
           onMouseDown={event => event.preventDefault()}
@@ -117,7 +125,8 @@ function PasswordField({ label, name = 'password', autoComplete = 'new-password'
 
 export default function AccountPage() {
   const bookingIntent = new URLSearchParams(location.search).get('rezervace') === '1' || location.hash === '#rezervace'
-  const [link] = useState(readAuthLink)
+  const emailLink = useRef(null)
+  const [recoveryUser, setRecoveryUser] = useState(null)
   const [supabase] = useState(getSupabase)
   const [authSession, setSession] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -172,52 +181,76 @@ export default function AccountPage() {
       return
     }
     let active = true
-    function beginRecovery(userId) {
-      // Preserve the form on refresh without saving tokens in the URL or history state.
-      history.replaceState({ ...history.state, recoveryFor: userId }, '', location.href)
-      setMode('update')
-      setError('')
-      setMessage('')
+    let revision = 0
+    let initialized = false
+    async function verifySession() {
+      const current = ++revision
+      const user = await verifiedUser(supabase)
+      if (!active || current !== revision) return
+      setSession(user ? { user } : null)
+      setLoading(false)
     }
-    async function restoreSession() {
-      const initError = link.hasToken && (await supabase.auth.initialize()).error
-      const { data, error } = await supabase.auth.getSession()
+    function failed(reason) {
       if (!active) return
-      const current = data.session
-      if (link.failed || link.recovery || link.signup || link.hasToken) clearAuthLink()
-      if (link.failed || initError || (link.recovery && (!link.hasToken || error || !current))) {
+      setSession(null)
+      setError(getFriendlyError(reason))
+      setLoading(false)
+    }
+    async function restore() {
+      emailLink.current ??= openEmailLink()
+      const link = await emailLink.current
+      if (!active) return
+      if (link?.user) {
+        setRecoveryUser(link.user)
+        setMode('update')
+        setLoading(false)
+        return
+      }
+      initialized = true
+      const result = sessionStorage.getItem('ag.recoveryResult')
+      sessionStorage.removeItem('ag.recoveryResult')
+      if (!link && result === 'vyprsela') {
+        setMode('reset')
+        setError(expiredLink)
+      }
+      if (link?.failed) {
         setMode(link.signup ? 'login' : 'reset')
         setError(link.signup ? 'Odkaz pro potvrzení e-mailu už není platný.' : expiredLink)
-      } else if (current && (link.recovery || history.state?.recoveryFor === current.user.id)) {
-        beginRecovery(current.user.id)
-      } else if (link.signup && current) {
-        setMessage('E-mailová adresa byla potvrzena. Váš účet je připravený.')
+      } else if (link?.signup) {
+        setMessage('E-mailová adresa byla potvrzena. Přihlaste se heslem.')
       }
-      setSession(current)
-      setLoading(false)
+      if (!link && result === 'hotovo') setMessage('Nové heslo bylo uloženo. Přihlaste se znovu.')
+      if (!link && result === 'zkontrolovat') setError('Heslo bylo uloženo, ale odhlášení ostatních zařízení se nepodařilo ověřit.')
+      await verifySession()
     }
-    restoreSession().catch(error => {
-      if (!active) return
-      if (link.hasToken || link.failed) clearAuthLink()
-      setError(getFriendlyError(error))
-      setLoading(false)
-    })
-    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (!active || event === 'INITIAL_SESSION') return
-      if (event === 'PASSWORD_RECOVERY' && link.recovery && nextSession) {
-        beginRecovery(nextSession.user.id)
-      } else if (event === 'SIGNED_OUT' || (history.state?.recoveryFor && history.state.recoveryFor !== nextSession?.user.id)) {
-        history.replaceState({ ...history.state, recoveryFor: null }, '', location.href)
+    restore().catch(reason => { initialized = true; failed(reason) })
+    const { data: listener } = supabase.auth.onAuthStateChange(event => {
+      if (!active || !initialized || event === 'INITIAL_SESSION') return
+      if (event === 'SIGNED_OUT') {
+        revision++
+        dashboardRequest.current++
+        setSession(null)
         setMode('login')
+        setMessage('')
+        setLoading(false)
+      } else if (['SIGNED_IN','USER_UPDATED','TOKEN_REFRESHED'].includes(event)) {
+        queueMicrotask(() => verifySession().catch(failed))
       }
-      setSession(nextSession)
-      setLoading(false)
     })
     return () => {
       active = false
       listener.subscription.unsubscribe()
     }
-  }, [link, supabase])
+  }, [supabase])
+
+  useEffect(() => {
+    if (!recoveryUser) return
+    const timeout = setTimeout(() => {
+      endRecovery().catch(() => {})
+      finishRecovery('vyprsela')
+    }, Math.max(0, recoveryRemaining()))
+    return () => clearTimeout(timeout)
+  }, [recoveryUser])
 
   useEffect(() => {
     if (!ready || !profile || anchorOpened.current) return
@@ -251,6 +284,7 @@ export default function AccountPage() {
       setProfile(null)
       setVehicles([])
       setBookings([])
+      setCustomers({}); setTeam([]); setServices([]); setUpdates([])
       return
     }
     loadDashboard()
@@ -273,7 +307,19 @@ export default function AccountPage() {
       .from('profiles').select('id, full_name, phone, role').eq('id', userId).single()
     if (request !== dashboardRequest.current) return
     if (['admin', 'employee'].includes(profile?.role) && profile.role !== profileData?.role) hideStaffWorkspace()
-    if (profileError) setError(getFriendlyError(profileError, 'profile'))
+    if (profileError || !profileData) {
+      hideStaffWorkspace()
+      setProfile(null)
+      setLoading(false)
+      if (profileError?.code === 'PGRST116' || profileError?.status === 401) {
+        await supabase.auth.signOut({ scope: 'local' })
+        setError(sessionEnded)
+      } else {
+        setReadyFor(userId)
+        setError(getFriendlyError(profileError, 'profile'))
+      }
+      return
+    }
     setProfile(profileData)
 
     const [{ data: vehicleData, error: vehicleError }, { data: serviceData, error: serviceError }] = await Promise.all([
@@ -287,7 +333,9 @@ export default function AccountPage() {
     setServices(serviceData || [])
     const staff = ['admin', 'employee'].includes(profileData?.role)
     const { data: bookingData, error: bookingError } = await fetchAllRows(() => {
-      let query = supabase.from('bookings').select('*').order('start_at', { ascending: staff }).order('id', { ascending: true })
+      let query = supabase.from('bookings').select(staff
+        ? 'id,customer_id,vehicle_id,service_id,start_at,estimated_end_at,status,assigned_employee_id,customer_note,guest_name,guest_phone,guest_email,guest_vehicle'
+        : 'id,vehicle_id,service_id,start_at,estimated_end_at,status,customer_note').order('start_at', { ascending: staff }).order('id', { ascending: true })
       if (!staff) query = query.eq('customer_id', userId)
       return query
     })
@@ -297,7 +345,7 @@ export default function AccountPage() {
 
     const ids = (bookingData || []).map(item => item.id)
     if (ids.length) {
-      const { data: updateData } = await supabase.from('job_updates').select('*').in('booking_id', ids).order('created_at', { ascending: false })
+      const { data: updateData } = await supabase.from('job_updates').select('id,booking_id,status,message,visible_to_customer,created_at').in('booking_id', ids).order('created_at', { ascending: false })
       if (request !== dashboardRequest.current) return
       setUpdates(updateData || [])
     } else setUpdates([])
@@ -317,25 +365,29 @@ export default function AccountPage() {
   async function handleAuth(event) {
     event.preventDefault()
     setBusy(true); setError(''); setMessage('')
-    const form = new FormData(event.currentTarget)
+    const element = event.currentTarget
+    const form = new FormData(element)
     const email = String(form.get('email') || '').trim()
     const password = String(form.get('password') || '')
     try {
+      if (['register','update'].includes(mode) && !validNewPassword(password)) {
+        setError('Použijte alespoň 15 znaků a nejvýše 72 bajtů. Některé znaky zabírají více bajtů.')
+        return
+      }
       if (mode === 'update') {
         if (password !== form.get('confirmPassword')) {
           setError('Hesla se neshodují. Zadejte je prosím znovu.')
           return
         }
-        const { data } = await supabase.auth.getSession()
-        if (!data.session || data.session.user.id !== authSession.user.id) {
+        if (!await changeRecoveredPassword(recoveryUser.id, password)) {
           setError(expiredLink)
           return
         }
-        const { error } = await supabase.auth.updateUser({ password })
-        if (error) throw error
-        history.replaceState({ ...history.state, recoveryFor: null }, '', location.href)
-        setMode('login')
-        setMessage('Nové heslo bylo uloženo.')
+        element.reset()
+        let revoked = true
+        try { await endRecovery('global') } catch { revoked = false }
+        await supabase.auth.signOut({ scope: 'local' })
+        finishRecovery(revoked ? 'hotovo' : 'zkontrolovat')
       } else if (mode === 'register') {
         const { error } = await supabase.auth.signUp({
           email, password,
@@ -344,11 +396,13 @@ export default function AccountPage() {
             emailRedirectTo: accountRedirect,
           },
         })
-        if (error) throw error
-        setMessage('Registrace proběhla. Pokud je vyžadováno ověření e-mailu, potvrďte jej přes odkaz v doručené zprávě.')
+        if (error && !['user_already_exists','email_exists'].includes(error.code) &&
+            !/already (been )?registered/i.test(error.message)) throw error
+        element.reset()
+        setMessage(signupNotice)
       } else if (mode === 'reset') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: accountRedirect })
-        if (error) throw error
+        if (error && error.code !== 'user_not_found') throw error
         setMessage('Pokud účet s touto adresou existuje, pošleme odkaz pro změnu hesla.')
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -458,8 +512,20 @@ export default function AccountPage() {
   }
 
   async function signOut() {
-    await supabase.auth.signOut({ scope: 'local' })
-    window.dispatchEvent(new Event('ag:home'))
+    setBusy(true)
+    try {
+      if (recoveryUser) {
+        await endRecovery()
+        location.replace('/ucet')
+        return
+      }
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      if (error) throw error
+      window.dispatchEvent(new Event('ag:home'))
+    } catch {
+      if (recoveryUser) finishRecovery('vyprsela')
+      else setError('Odhlášení na serveru se nepodařilo ověřit. Zavřete tuto kartu a zkontrolujte připojení.')
+    } finally { setBusy(false) }
   }
 
   // The account label comes from this session’s loaded profile, never a guess during sign-in.
@@ -467,7 +533,7 @@ export default function AccountPage() {
   const roleLabel = Object.hasOwn(roleLabels, currentProfile?.role) ? roleLabels[currentProfile.role] : null
   const staff = ['admin', 'employee'].includes(currentProfile?.role)
   useEffect(() => {
-    if (!ready || !staff) return undefined
+    if (!ready || !currentProfile) return undefined
     // Losing an assignment can also remove the row from Realtime. Use the existing
     // calendar refresh to recheck this user's role without disturbing active forms.
     const { id, role } = currentProfile
@@ -483,10 +549,10 @@ export default function AccountPage() {
       try {
         const { data, error } = await supabase.from('profiles').select('role').eq('id', id).single()
         if (disposed) return
-        if ((!error && data?.role !== role) || error?.code === 'PGRST116') {
+        if ((!error && data?.role !== role) || error?.code === 'PGRST116' || error?.code === 'PGRST303') {
           hideStaffWorkspace()
           await loadDashboard()
-        } else if (now - lastCalendarCheck >= 10_000) {
+        } else if (staff && now - lastCalendarCheck >= 10_000) {
           lastCalendarCheck = now
           setCalendarRevision(value => value + 1)
         }
@@ -548,17 +614,18 @@ export default function AccountPage() {
             <span className="eyebrow">{bookingIntent && ['login', 'register'].includes(mode) ? 'Rezervace termínu' : authForms[mode].label}</span>
             <h1 ref={authHeading} tabIndex={-1}>{authForms[mode].title}<span>.</span></h1>
             {bookingIntent && mode === 'login' && <p>Pro rezervaci účet nepotřebujete. Po přihlášení můžete využít uložená vozidla.</p>}
-            {mode === 'update' && <p>Nastavte si nové heslo pro {authSession.user.email}.</p>}
+            {mode === 'update' && <p>Nastavte si nové heslo pouze pro svůj účet ({recoveryUser.email}).</p>}
             {mode === 'reset' && <p>Pošleme vám odkaz pro nastavení nového hesla.</p>}
           </div>
-          <form className="account-form" onSubmit={handleAuth} key={mode === 'update' ? 'update' : 'auth'}>
-            {mode === 'register' && <label>Jméno a příjmení<input name="full_name" autoComplete="name" placeholder="Vaše jméno" required /></label>}
-            {mode !== 'update' && <label>E-mail<input type="email" name="email" autoComplete="email" placeholder="vas@email.cz" required /></label>}
+          <form method="post" className="account-form" onSubmit={handleAuth} key={mode === 'update' ? 'update' : 'auth'}>
+            {mode === 'register' && <label>Jméno a příjmení<input name="full_name" maxLength={100} pattern=".*\S.*" autoComplete="off" placeholder="Testovací jméno" required /></label>}
+            {mode !== 'update' && <label>E-mail<input type="email" maxLength={254} name="email" autoComplete="email" placeholder="vas@email.cz" required /></label>}
             {mode !== 'reset' && <PasswordField key={mode} label={mode === 'update' ? 'Nové heslo' : 'Heslo'}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'}>
               {mode === 'login' && <button className="account-text-button" type="button" disabled={busy} onClick={() => switchMode('reset')}>Zapomenuté heslo?</button>}
             </PasswordField>}
             {mode === 'update' && <PasswordField name="confirmPassword" label="Potvrzení hesla" />}
+            <DemoNotice account />
             {error && <p role="alert" className="account-alert account-error">{error}</p>}
             {message && <p role="status" className="account-alert account-success">{message}</p>}
             <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Chvíli strpení…' : authForms[mode].action}</button>
@@ -568,7 +635,6 @@ export default function AccountPage() {
             </button>
           </form>
           {mode === 'login' && <a href="/rezervace" className="account-text-button account-guest-link">Rezervovat bez účtu</a>}
-          <p className="account-legal">Pokračováním souhlasíte se zpracováním údajů nezbytných pro vedení zákaznického účtu.</p>
         </section>}
       </div>
     </main>
@@ -598,7 +664,7 @@ export default function AccountPage() {
             <small className="account-role-label">Typ účtu</small>
             <strong>{roleLabel || 'Neověřeno'}</strong>
           </div>}
-          <button onClick={signOut}>Odhlásit</button>
+          <button disabled={busy} onClick={signOut}>Odhlásit</button>
         </div>
       </header>
       <div className="account-content">
@@ -667,10 +733,11 @@ export default function AccountPage() {
                 {feedbackTarget === 'garaz' && feedback}
                 {!vehicles.length && <p className="account-hint">Přidejte vůz, aby se vám rezervace ukládaly do účtu. Bez uloženého vozu rezervujete jako host.</p>}
                 {showVehicleForm && <form className="account-inline-form" onSubmit={addVehicle}>
-                  <label>Značka<input placeholder="Škoda" value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm,make:e.target.value})} required pattern=".*\S.*" /></label>
-                  <label>Model<input placeholder="Octavia" value={vehicleForm.model} onChange={e => setVehicleForm({...vehicleForm,model:e.target.value})} required pattern=".*\S.*" /></label>
+                  <p>Ukázková garáž. Použijte pouze smyšlené údaje.</p>
+                  <label>Značka<input maxLength={60} placeholder="Škoda" value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm,make:e.target.value})} required pattern=".*\S.*" /></label>
+                  <label>Model<input maxLength={60} placeholder="Octavia" value={vehicleForm.model} onChange={e => setVehicleForm({...vehicleForm,model:e.target.value})} required pattern=".*\S.*" /></label>
                   <label>Rok výroby<select value={vehicleForm.year} onChange={e => setVehicleForm({...vehicleForm,year:e.target.value})}><option value="">Neuvedeno</option>{yearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
-                  <label>SPZ (volitelné)<input placeholder="1P2 3456" value={vehicleForm.registration} onChange={e => setVehicleForm({...vehicleForm,registration:e.target.value})} /></label>
+                  <label>SPZ (volitelné)<input maxLength={16} placeholder="DEMO" value={vehicleForm.registration} onChange={e => setVehicleForm({...vehicleForm,registration:e.target.value})} /></label>
                   <button className="account-submit" disabled={busy}>{busy && feedbackTarget === 'garaz' ? 'Ukládám…' : 'Uložit vozidlo'}</button>
                 </form>}
                 <div className="account-vehicle-grid">

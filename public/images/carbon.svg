@@ -1,27 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <!-- Staggered bundles of four filaments, shaded where they cross. -->
-  <defs>
-    <linearGradient id="warp" x2="0" y2="1">
-      <stop stop-color="#0b0c0e"/>
-      <stop offset=".18" stop-color="#16181a"/>
-      <stop offset=".52" stop-color="#212427"/>
-      <stop offset=".86" stop-color="#17191c"/>
-      <stop offset="1" stop-color="#0c0d0f"/>
-    </linearGradient>
-    <g id="bundle">
-      <path fill="url(#warp)" d="M0 0h4v8H0z"/>
-      <path stroke="#040506" stroke-width=".45" opacity=".45" d="M.2 0v8M1.2 0v8M2.2 0v8M3.2 0v8"/>
-    </g>
-    <g id="row">
-      <use href="#bundle"/>
-      <use href="#bundle" x="4" y="4"/>
-      <use href="#bundle" x="8" y="8"/>
-      <use href="#bundle" x="12" y="12"/>
-      <use href="#bundle" x="12" y="-4"/>
-    </g>
-  </defs>
-  <path fill="#101214" d="M0 0h16v16H0z"/>
-  <use href="#row" transform="matrix(0 1 1 0 8 0)" opacity=".42"/>
-  <use href="#row" transform="matrix(0 1 1 0 -8 0)" opacity=".42"/>
-  <use href="#row"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">
+  <rect width="12" height="12" fill="#111315"/>
+  <path stroke="#1c1f22" stroke-width="2" d="M1 0v6m3 0v6m3-12v6m3 0v6"/>
+  <path stroke="#25282a" d="M3 1h3m3 3h3M0 7h3m3 3h3"/>
+  <path stroke="#0a0c0d" d="M0 6h6m0 6h6M6 0h6"/>
 </svg>

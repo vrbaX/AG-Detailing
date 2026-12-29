@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getSupabase } from '../lib/supabase'
+import { getSupabase, verifiedUser } from '../lib/supabase'
 import { accountRequest } from '../lib/accountBooking'
 import { reservationParams } from '../lib/reservation'
 import BookingForm from './BookingForm'
@@ -39,12 +39,11 @@ export default function AccountBookingForm(props) {
       }
     })
     async function load() {
-      const { data } = await client.auth.getSession()
-      owner = data.session?.user.id
+      owner = (await verifiedUser(client))?.id
       if (!owner) return unavailable(signIn)
       const garage = await loadGarage(client, owner)
       if (!garage.vehicles.length) return unavailable('Nejdřív si do garáže přidejte vůz, nebo rezervujte bez účtu.')
-      if (active) setAccount(garage)
+      if (active) setAccount({ ...garage, owner })
     }
     load().catch(() => unavailable('Garáž se nepodařilo načíst. Vraťte se do účtu a zkuste to znovu.'))
     return () => {
@@ -54,6 +53,11 @@ export default function AccountBookingForm(props) {
   }, [client])
 
   async function submit(plan, fields) {
+    if ((await verifiedUser(client))?.id !== account.owner) {
+      setAccount(null)
+      setError('Platnost přihlášení skončila. Přihlaste se prosím znovu.')
+      throw new Error('Platnost přihlášení skončila.')
+    }
     const { error } = await client.rpc('request_booking', accountRequest(plan, fields, account))
     if (error) {
       const messages = {

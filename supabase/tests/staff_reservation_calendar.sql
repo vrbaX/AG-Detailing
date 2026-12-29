@@ -36,8 +36,12 @@ insert into public.bookings (service_id, customer_id, vehicle_id, status, start_
 values ('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000001',
         '00000000-0000-4000-8000-000000000006', 'rescheduled', '2027-03-28 21:00Z', '2027-03-28 23:00Z', '2027-03-29 00:00Z');
 
+-- Simulate confirmed, live Supabase sessions, only for this test's users.
+update auth.users set email_confirmed_at=now() where id::text like '00000000-0000-4000-8000-00000000000_';
+insert into auth.sessions(id,user_id,created_at)
+  select id,id,now() from auth.users where id::text like '00000000-0000-4000-8000-00000000000_';
 set local role authenticated;
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000002', true);
+select set_config('request.jwt.claims', json_build_object('sub','00000000-0000-4000-8000-000000000002','session_id','00000000-0000-4000-8000-000000000002')::text,true);
 do $$
 declare cols text[]; states text[];
 begin
@@ -68,14 +72,14 @@ begin
 end;
 $$;
 
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000004', true);
+select set_config('request.jwt.claims', json_build_object('sub','00000000-0000-4000-8000-000000000004','session_id','00000000-0000-4000-8000-000000000004')::text,true);
 do $$ begin
   if (select count(*) from public.staff_reservation_calendar('2027-03-28','2027-03-29') where service_name='Calendar test service') <> 8 then
     raise exception 'Admin calendar missing appointments';
   end if;
 end $$;
 
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', json_build_object('sub','00000000-0000-4000-8000-000000000001','session_id','00000000-0000-4000-8000-000000000001')::text,true);
 do $$ begin
   if (select count(*) from public.bookings where service_id='00000000-0000-4000-8000-000000000005') <> 1 then
     raise exception 'Customer should retain ordinary access only to their own booking';
@@ -88,7 +92,7 @@ do $$ begin
 end $$;
 
 -- A signed-in identity without a corresponding profile must also fail closed.
-select set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-000000000099', true);
+select set_config('request.jwt.claims', json_build_object('sub','00000000-0000-4000-8000-000000000099','session_id','00000000-0000-4000-8000-000000000099')::text,true);
 do $$ begin
   perform * from public.staff_reservation_calendar('2027-03-28','2027-03-29');
   raise exception 'Unprovisioned account accessed the shared calendar';

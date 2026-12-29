@@ -2,21 +2,17 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 import Navbar, { Brand } from './components/Navbar'
 import Hero from './components/Hero'
 import { loadAccount, useNavigation } from './lib/navigation'
-import { contact } from './contact'
-import { PhoneLink, ContactDetails } from './components/ContactDetails'
+import { ContactDetails } from './components/ContactDetails'
 import ReservationPage from './components/ReservationPage'
 import { calculate, readQuote, quoteParams, services, vehicleSizes, conditions } from './lib/calculator'
 
 const AccountPage = lazy(loadAccount)
 
 const faqs = [
-  ['Zvládneme detailing vašeho vozu na počkání?', 'O exteriér se často postaráme už za dvě hodiny. Rádi vám vyčistíme i interiér, od koberců až po čalounění. Při objednání nám řekněte, kdy vůz potřebujete zpět. Podle jeho velikosti a stavu odhadneme potřebný čas a společně najdeme termín, který bude vyhovovat vám i nám.'],
-  ['Domluvíme si termín i bez registrace?', <>
-    Ano. Na webu jednoduše vyberete službu, zadáte jméno a telefon a navrhnete, kdy se vám hodí přijet. Zavoláme vám, společně doladíme péči o váš vůz a potvrdíme vám termín.
-    Chcete k nám přijet co nejdřív? Zavolejte nám na <PhoneLink />{contact.isExample && ' (testovací číslo)'} a rádi vám nabídneme nejbližší volný termín.
-  </>],
-  ['Odstraníme škrábance i bez přelakování?', 'Jemné škrábance často odstraníme strojním leštěním a vrátíme laku hluboký lesk. Ošetříme i hlubší škrábance. Přijeďte za námi do Stříbra. Společně si váš vůz prohlédneme a ukážeme vám, které škrábance můžeme bezpečně rozleštit, které zmírnit a kde už je potřeba oprava laku.'],
-  ['Kdy vám potvrdíme konečnou cenu detailingu?', 'Ještě než se pustíme do práce, potvrdíme vám cenu po telefonu nebo při prohlídce vozu u nás. Orientační cenu si můžete už teď spočítat v naší kalkulačce. Rádi s vámi vybereme péči, která vašemu vozu prospěje a vejde se do vašeho rozpočtu. Zaplatíte jen za to, na čem se spolu domluvíme.'],
+  ['Jak funguje ukázková rezervace?', 'Vyberete službu a termín, zadáte smyšlené kontaktní údaje a odešlete testovací žádost. Uloží se do databáze ukázky. Nevzniká objednávka ani povinnost platit.'],
+  ['Potřebuji účet?', 'Ne. Žádost si můžete vyzkoušet i bez registrace. S testovacím účtem můžete navíc ukládat vozidla a sledovat průběh ukázkové zakázky.'],
+  ['Lze odstranit škrábance bez přelakování?', 'Leštění může zmírnit jemné povrchové škrábance. U hlubších vad záleží na stavu a tloušťce laku. Někdy je nutná oprava laku.'],
+  ['Co zahrnuje odhad ceny?', 'Kalkulačka zohledňuje velikost a stav vozidla. U rezervace se k základu přičtou vybrané doplňky. Všechny částky jsou ukázkové.'],
 ]
 
 function PriceCalculator({ quote, onChange, reservationUrl }) {
@@ -46,7 +42,7 @@ function PriceCalculator({ quote, onChange, reservationUrl }) {
         <div><span>ODHAD CENY</span><strong key={estimate}>{estimate.toLocaleString('cs-CZ')} Kč</strong></div>
         <a href={reservationUrl} className="button-primary">Rezervovat</a>
       </div>
-      <p className="price-calculator-footnote">Přesnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu.</p>
+      <p className="price-calculator-footnote">Ukázkový výpočet. Výsledná částka je pouze orientační.</p>
     </section>
   )
 }
@@ -161,8 +157,8 @@ function LandingPage() {
         </div>
         <div className="wrap contact-layout">
           <div className="contact-copy reveal">
-            <SectionHeading eyebrow="Stříbro a okolí" title="Domluvte si termín" />
-            <p>Zavolejte nám nebo pošlete žádost přes web. Stačí jméno, telefon a návrh termínu.</p>
+            <SectionHeading eyebrow="Stříbro a okolí" title="Vyzkoušejte rezervaci" />
+            <p>Jde o ukázkový web. Použijte smyšlené údaje, skutečný termín nevznikne.</p>
             <a href={reservationUrl} className="button-primary">Rezervovat termín</a>
             <small>Rezervace je možná i bez registrace.</small>
             <ContactDetails />
@@ -172,7 +168,7 @@ function LandingPage() {
 
       <footer className="wrap site-footer">
         <Brand />
-        <small>© {new Date().getFullYear()} AG Detailing · Stříbro</small>
+        <small>Ukázkový web · Ilustrační snímky vytvořené pomocí AI<br /><a href="/third-party-notices.txt">Licence písem a softwaru</a></small>
         <a href="#top" className="text-link">Zpět nahoru</a>
       </footer>
     </main>

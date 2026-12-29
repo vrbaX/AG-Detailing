@@ -1,5 +1,6 @@
 -- VRB DETAILING — initial Supabase schema
--- Run in Supabase SQL Editor. Public sign-ups are always customers.
+-- Bootstrap only. Apply ALL follow-up scripts in README order before enabling the app.
+-- Never re-run this bootstrap against a migrated project.
 create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (
@@ -14,7 +15,7 @@ create table if not exists public.profiles (
 
 create or replace function public.set_updated_at()
 returns trigger
-language plpgsql
+language plpgsql set search_path = ''
 as $set_updated_at$
 begin
   NEW.updated_at := now();
@@ -203,14 +204,6 @@ create policy "Staff manage bookings" on public.bookings for all to authenticate
 using (public.current_user_role() in ('employee','admin'))
 with check (public.current_user_role() in ('employee','admin'));
 
-drop policy if exists "Customers read visible job updates" on public.job_updates;
-create policy "Customers read visible job updates" on public.job_updates for select to authenticated
-using (
-  (visible_to_customer = true and exists (
-    select 1 from public.bookings b
-    where b.id = booking_id and b.customer_id = (select auth.uid())
-  )) or public.current_user_role() in ('employee','admin')
-);
 drop policy if exists "Staff create job updates" on public.job_updates;
 create policy "Staff create job updates" on public.job_updates for insert to authenticated
 with check (public.current_user_role() in ('employee','admin'));
@@ -306,7 +299,7 @@ create or replace function public.admin_set_user_role(p_user_id uuid,p_role text
 returns void language plpgsql security definer set search_path='' as $$
 declare v_actor uuid:=auth.uid(); v_current_role text;
 begin
- if v_actor is null or public.current_user_role()<>'admin' then raise exception 'Only administrators can manage user roles'; end if;
+ if v_actor is null or public.current_user_role() is distinct from 'admin' then raise exception 'Only administrators can manage user roles'; end if;
  if p_role not in ('customer','employee') then raise exception 'Administrators can only assign customer or employee roles'; end if;
  if p_user_id=v_actor then raise exception 'Administrators cannot change their own role'; end if;
  select role into v_current_role from public.profiles where id=p_user_id for update;
@@ -320,7 +313,7 @@ create or replace function public.claim_booking(p_booking_id uuid)
 returns void language plpgsql security definer set search_path='' as $$
 declare v_actor uuid:=auth.uid();
 begin
- if v_actor is null or public.current_user_role()<>'employee' then raise exception 'Only employees can claim available jobs'; end if;
+ if v_actor is null or public.current_user_role() is distinct from 'employee' then raise exception 'Only employees can claim available jobs'; end if;
  update public.bookings set assigned_employee_id=v_actor,assigned_at=now(),assigned_by=v_actor where id=p_booking_id and status='confirmed' and assigned_employee_id is null;
  if not found then raise exception 'This job is no longer available'; end if;
  insert into public.job_updates(booking_id,author_id,status,message,visible_to_customer) values(p_booking_id,v_actor,'confirmed','Zakázku převzal člen týmu.',true);
@@ -330,7 +323,7 @@ create or replace function public.admin_assign_booking(p_booking_id uuid,p_emplo
 returns void language plpgsql security definer set search_path='' as $$
 declare v_actor uuid:=auth.uid(); v_status text; v_old_employee uuid;
 begin
- if v_actor is null or public.current_user_role()<>'admin' then raise exception 'Only administrators can assign jobs'; end if;
+ if v_actor is null or public.current_user_role() is distinct from 'admin' then raise exception 'Only administrators can assign jobs'; end if;
  if p_employee_id is not null and not exists(select 1 from public.profiles where id=p_employee_id and role='employee') then raise exception 'Selected user is not an active employee'; end if;
  select status,assigned_employee_id into v_status,v_old_employee from public.bookings where id=p_booking_id for update;
  if not found then raise exception 'Booking not found'; end if;
@@ -344,7 +337,7 @@ create or replace function public.staff_update_booking_status(p_booking_id uuid,
 returns void language plpgsql security definer set search_path='' as $$
 declare v_actor uuid:=auth.uid(); v_role text:=public.current_user_role(); v_assignee uuid; v_current_status text; v_message text;
 begin
- if v_actor is null or v_role not in ('admin','employee') then raise exception 'Staff access required'; end if;
+ if v_actor is null or v_role is null or v_role not in ('admin','employee') then raise exception 'Staff access required'; end if;
  if p_status not in ('pending','confirmed','in_progress','quality_check','ready_for_pickup','completed','cancelled','rescheduled') then raise exception 'Invalid booking status'; end if;
  select status,assigned_employee_id into v_current_status,v_assignee from public.bookings where id=p_booking_id for update;
  if not found then raise exception 'Booking not found'; end if;

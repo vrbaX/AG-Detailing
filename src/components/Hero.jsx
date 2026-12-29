@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 const slides = [
   { image: 'studio', title: ['Detailing', 'automobilů'], text: 'Čištění interiéru, ruční mytí, leštění a ochrana laku.' },
   { image: 'interior', title: ['Čištění', 'interiéru'], text: 'Vyčistíme koberce, plasty i čalounění s ohledem na každý materiál.' },
-  { image: 'polish', title: ['Korekce', 'laku'], text: 'Strojním leštěním odstraníme jemné škrábance a oživíme lesk laku.' },
+  { image: 'polish', title: ['Korekce', 'laku'], text: 'Strojní leštění může zmírnit jemné škrábance a obnovit lesk laku.' },
 ]
 
 export default function Hero({ reservationUrl }) {
@@ -29,7 +29,7 @@ export default function Hero({ reservationUrl }) {
       </div>
       <div className="wrap hero-inner">
         <div className="hero-copy">
-          <span className="eyebrow">Stříbro, Plzeňský kraj</span>
+          <span className="eyebrow">Demo · Stříbro</span>
           <div aria-live="polite" aria-atomic="true">
             <h1 key={image}>{title[0]}<br />{title[1]}<span>.</span></h1>
             <div className="hero-descriptions">

@@ -24,15 +24,19 @@ from (values
 ) v(id,status);
 insert into public.job_updates(booking_id,author_id,status,message,visible_to_customer)
 values ('10000000-0000-4000-8000-000000000012','10000000-0000-4000-8000-000000000002','in_progress','Existing history',true);
+-- Simulate confirmed, live Supabase sessions, only for this test's users.
+update auth.users set email_confirmed_at=now() where id::text like '10000000-0000-4000-8000-00000000000_';
+insert into auth.sessions(id,user_id,created_at)
+  select id,id,now() from auth.users where id::text like '10000000-0000-4000-8000-00000000000_';
 set local role authenticated;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+select set_config('request.jwt.claims', json_build_object('sub','10000000-0000-4000-8000-000000000004','session_id','10000000-0000-4000-8000-000000000004')::text,true);
 do $$ begin
   begin
     perform public.admin_demote_employee('10000000-0000-4000-8000-000000000002','{}');
     raise exception 'Customer bypassed permissions';
   exception when insufficient_privilege then null; end;
 end $$;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000099',true);
+select set_config('request.jwt.claims', json_build_object('sub','10000000-0000-4000-8000-000000000099','session_id','10000000-0000-4000-8000-000000000099')::text,true);
 do $$ begin
   begin
     perform public.admin_set_user_role('10000000-0000-4000-8000-000000000002','customer');
@@ -43,14 +47,14 @@ do $$ begin
     raise exception 'Unprovisioned account bypassed permissions';
   exception when insufficient_privilege then null; end;
 end $$;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims', json_build_object('sub','10000000-0000-4000-8000-000000000002','session_id','10000000-0000-4000-8000-000000000002')::text,true);
 do $$ begin
   begin
     perform public.admin_demote_employee('10000000-0000-4000-8000-000000000003','{}');
     raise exception 'Employee bypassed permissions';
   exception when insufficient_privilege then null; end;
 end $$;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims', json_build_object('sub','10000000-0000-4000-8000-000000000001','session_id','10000000-0000-4000-8000-000000000001')::text,true);
 do $$
 declare ids uuid[]; released int;
 begin
@@ -81,7 +85,7 @@ begin
   perform public.admin_assign_booking('10000000-0000-4000-8000-000000000012','10000000-0000-4000-8000-000000000003');
   if (select status from public.bookings where id='10000000-0000-4000-8000-000000000012') <> 'in_progress' then raise exception 'New handoff lost progress'; end if;
 end $$;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims', json_build_object('sub','10000000-0000-4000-8000-000000000002','session_id','10000000-0000-4000-8000-000000000002')::text,true);
 do $$ begin
   if (select count(*) from public.bookings where service_id='10000000-0000-4000-8000-000000000005') <> 0 then raise exception 'Demoted user retained staff visibility'; end if;
   begin
@@ -89,7 +93,7 @@ do $$ begin
     raise exception 'Demoted customer claimed work';
   exception when insufficient_privilege then null; end;
 end $$;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select set_config('request.jwt.claims', json_build_object('sub','10000000-0000-4000-8000-000000000003','session_id','10000000-0000-4000-8000-000000000003')::text,true);
 select public.claim_booking('10000000-0000-4000-8000-000000000011');
 set local role anon;
 do $$ begin

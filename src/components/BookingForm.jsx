@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import DemoNotice from './DemoNotice'
 import { formatPrice } from '../lib/reservation'
 import { guestRequest, submitGuestBooking } from '../lib/guestBooking'
 
@@ -39,7 +40,7 @@ export default function BookingForm({ plan, busy, onBusy, onSent, account, onSub
         <span className="eyebrow">Stříbro</span>
         <h2>Termín a kontakt<span>.</span></h2>
       </div>
-      <p>Navrhněte čas přistavení. Termín potvrdíme telefonicky.</p>
+      <DemoNotice />
       <fieldset disabled={busy} className={account ? 'reserve-account-fields' : undefined}>
         {account && <label className="reserve-wide">Vůz z garáže
           <select name="vehicleId" required defaultValue={history.state?.vehicleId || (account.vehicles.length === 1 ? account.vehicles[0].id : '')}
@@ -53,17 +54,17 @@ export default function BookingForm({ plan, busy, onBusy, onSent, account, onSub
         <label>Datum<input required name="date" type="date" min={today} /></label>
         <label>Čas přistavení<input required name="time" type="time" /></label>
         {!account && <label>Jméno a příjmení
-          <input required name="name" autoComplete="name" placeholder="Jan Novák" maxLength={100} pattern=".*\S.*" />
+          <input required name="name" autoComplete="off" placeholder="Testovací jméno" maxLength={100} pattern=".*\S.*" />
         </label>}
         <label className={account ? 'reserve-wide' : undefined}>Telefon
-          <input required name="phone" defaultValue={account?.phone || ''} type="tel" autoComplete="tel" placeholder="+420 123 456 789" maxLength={30} />
+          <input required name="phone" defaultValue={account?.phone || ''} type="tel" autoComplete="off" placeholder="000 000 000" maxLength={30} />
         </label>
         {account ? <label className="reserve-wide">Poznámka (volitelné)
           <textarea name="note" rows="2" maxLength={700} />
         </label> : <details className="reserve-wide">
           <summary><span>E-mail, vůz a poznámka</span> <small>Volitelné</small></summary>
           <label>E-mail
-            <input name="email" type="email" onInvalid={event => { event.target.closest('details').open = true }} autoComplete="email" maxLength={254} />
+            <input name="email" type="email" onInvalid={event => { event.target.closest('details').open = true }} autoComplete="off" placeholder="test@example.com" maxLength={254} />
           </label>
           <label>Značka a model vozu
             <input name="vehicle" placeholder="Např. Škoda Octavia" maxLength={100} />
@@ -82,7 +83,7 @@ export default function BookingForm({ plan, busy, onBusy, onSent, account, onSub
           <small>{plan.vehicle.label} · {plan.condition.label}</small>
         </div>
         <button className="button-primary" type="submit" disabled={busy || !plan.indices.length}>
-          {busy ? 'Odesílám…' : 'Odeslat žádost'}
+          {busy ? 'Odesílám…' : 'Odeslat testovací žádost'}
         </button>
       </div>
     </form>

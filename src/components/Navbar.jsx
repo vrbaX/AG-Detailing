@@ -8,10 +8,9 @@ const navigation = [
 export function Brand({ href = '#top' }) {
   return (
     <a href={href} className="brand" aria-label="AG Detailing – úvod">
-      <svg viewBox="0 0 89 32" width="82" aria-hidden="true">
-        <path fill="currentColor" fillRule="evenodd" d="M0 31 23 1H36L39 31H29L28.7 26H15L11.3 31ZM20 19H28L27.4 9Z"/>
-        <path fill="currentColor" d="M77 1H53Q46 1 44 8L40 23Q38 31 47 31H69L74 13H57L55 19.5H63L61.7 24H50L54.5 8H75Z"/>
-        <path fill="var(--rosso)" d="M80 1H89L81 31H72Z"/>
+      <svg viewBox="0 0 78 32" width="74" aria-hidden="true">
+        <text x="1" y="28" fill="currentColor" fontFamily="Anton,sans-serif" fontSize="31" letterSpacing="1.5">AG</text>
+        <path fill="var(--rosso)" d="M47 29 59 3h7L54 29zm11 0L70 3h4L62 29z"/>
       </svg>
       Detailing
     </a>

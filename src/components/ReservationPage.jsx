@@ -14,7 +14,7 @@ function currentPlan() {
 
 const methods = [
   { id: 'web', label: 'Přes web', description: 'Vyberte péči a navrhněte termín.' },
-  { id: 'telefon', label: 'Po telefonu', description: 'Domluvte se přímo s námi.' },
+  { id: 'telefon', label: 'Po telefonu', description: 'Ukázka telefonické domluvy.' },
 ]
 
 function BookingMethods({ method, update, busy }) {
@@ -153,7 +153,7 @@ function WebBooking({ plan, update, busy, onBusy, onSent, fromAccount }) {
             ))}
           </div>
         </fieldset>
-        <p className="reserve-pricing-note">Konečnou cenu vám potvrdíme po telefonu nebo při prohlídce vozu.</p>
+        <p className="reserve-pricing-note">Všechny ceny jsou pouze ilustrativní.</p>
       </section>
       <Suspense fallback={<p role="status">Načítám rezervaci…</p>}>
         <Form plan={plan} busy={busy} onBusy={onBusy} onSent={onSent} />
@@ -221,7 +221,7 @@ export default function ReservationPage() {
           <img src="/images/polish.webp" alt="" fetchPriority="high" />
         </div>
         <div className="wrap">
-          <span className="eyebrow">Stříbro · {fromAccount ? 'Můj účet' : 'Bez registrace'}</span>
+          <span className="eyebrow">Demo · {fromAccount ? 'Můj účet' : 'Bez registrace'}</span>
           <h1>Rezervace<span>.</span></h1>
         </div>
       </section>
@@ -231,8 +231,8 @@ export default function ReservationPage() {
           {method === 'telefon' && (
             <section className="reserve-phone">
               <div>
-                <h2>Zavolejte nám<span>.</span></h2>
-                <p>Řekněte nám, jaký máte vůz a o jakou péči máte zájem. Společně vybereme termín.</p>
+                <h2>Ukázka kontaktu<span>.</span></h2>
+                <p>Telefonní číslo je smyšlené. Rezervaci si můžete vyzkoušet přes web.</p>
               </div>
               <ContactDetails />
             </section>
@@ -240,10 +240,10 @@ export default function ReservationPage() {
           {sent ? (
             <section className="reserve-phone" role="status">
               <div>
-                <h2>Žádost přijata<span>.</span></h2>
+                <h2>Ukázka uložena<span>.</span></h2>
                 <p>{plan.service.name} · {sent.date.split('-').reverse().join('. ')} v {sent.time}</p>
                 <p>Odhad celkem {formatPrice(plan.total)}</p>
-                <p>Termín zatím není potvrzený. Zavoláme vám a domluvíme podrobnosti.</p>
+                <p>Testovací žádost nevytváří skutečnou rezervaci.</p>
                 {fromAccount ? <a className="text-link" href="/ucet#zakazky">Moje zakázky</a> :
                   <a className="text-link" href="/">Zpět na úvod</a>}
               </div>
