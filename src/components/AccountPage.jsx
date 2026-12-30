@@ -5,6 +5,8 @@ import { Eye, EyeOff, UserRound } from 'lucide-react'
 import { getSupabase, supabaseConfigured, verifiedUser, openEmailLink, changeRecoveredPassword, endRecovery, recoveryRemaining } from '../lib/supabase'
 import { minPasswordLength, validNewPassword } from '../lib/session'
 import DemoNotice from './DemoNotice'
+import { Appear, Presence, RollingNumber } from './Motion'
+import { useGlide } from '../lib/motion'
 import { accountCallback } from '../lib/authLinks'
 import { reservationLink } from '../lib/accountBooking'
 import { statusLabels } from '../lib/bookingStatus'
@@ -161,11 +163,13 @@ export default function AccountPage() {
   const [yearOptions] = useState(() => Array.from({ length: new Date().getFullYear() - 1885 }, (_, index) => String(new Date().getFullYear() + 1 - index)))
   const [showVehicleForm, setShowVehicleForm] = useState(false)
   const [feedbackTarget, setFeedbackTarget] = useState('')
+  const vehicleList = useGlide()
+  const jobList = useGlide()
   const [detailId, setDetailId] = useState(null)
   const [filter, setFilter] = useState(() => history.state?.jobFilter || 'all')
 
   function filterJobs(value) {
-    setFilter(value)
+    animateChange('swap', () => setFilter(value))
     history.replaceState({ ...history.state, jobFilter: value }, '')
   }
 
@@ -617,7 +621,7 @@ export default function AccountPage() {
             {mode === 'update' && <p>Nastavte si nové heslo pouze pro svůj účet ({recoveryUser.email}).</p>}
             {mode === 'reset' && <p>Pošleme vám odkaz pro nastavení nového hesla.</p>}
           </div>
-          <form method="post" className="account-form" onSubmit={handleAuth} key={mode === 'update' ? 'update' : 'auth'}>
+          <form method="post" className="account-form" onSubmit={handleAuth} aria-busy={busy} key={mode === 'update' ? 'update' : 'auth'}>
             {mode === 'register' && <label>Jméno a příjmení<input name="full_name" maxLength={100} pattern=".*\S.*" autoComplete="off" placeholder="Testovací jméno" required /></label>}
             {mode !== 'update' && <label>E-mail<input type="email" maxLength={254} name="email" autoComplete="email" placeholder="vas@email.cz" required /></label>}
             {mode !== 'reset' && <PasswordField key={mode} label={mode === 'update' ? 'Nové heslo' : 'Heslo'}
@@ -626,8 +630,8 @@ export default function AccountPage() {
             </PasswordField>}
             {mode === 'update' && <PasswordField name="confirmPassword" label="Potvrzení hesla" />}
             <DemoNotice account />
-            {error && <p role="alert" className="account-alert account-error">{error}</p>}
-            {message && <p role="status" className="account-alert account-success">{message}</p>}
+            <Appear key={'error-' + mode} when={error}><p role="alert" className="account-alert account-error">{error}</p></Appear>
+            <Appear key={'message-' + mode} when={message}><p role="status" className="account-alert account-success">{message}</p></Appear>
             <button className="account-submit" type="submit" disabled={busy}>{busy ? 'Chvíli strpení…' : authForms[mode].action}</button>
             <button type="button" className="account-outline-button account-switch" disabled={busy}
               onClick={mode === 'update' ? signOut : () => switchMode(mode === 'login' ? 'register' : 'login')}>
@@ -668,7 +672,7 @@ export default function AccountPage() {
         </div>
       </header>
       <div className="account-content">
-        {(staff || !feedbackTarget || !roleLabel) && feedback && <div className="account-notice">{feedback}</div>}
+        <Appear className="account-notice" when={(staff || !feedbackTarget || !roleLabel) && feedback}>{feedback}</Appear>
         {!ready ? <div className="account-loading" role="status">Načítání přehledu…</div> : !roleLabel ? (
           <section className="account-section account-profile-unavailable">
             <h1>Přehled není dostupný</h1>
@@ -714,14 +718,16 @@ export default function AccountPage() {
               <button type="button" className="account-text-button" aria-haspopup="dialog"
                 onClick={() => setDetailId(featuredBooking.id)}>Detail zakázky</button>
             </section>}
-            {detail && <JobDetails booking={detail} updates={customerUpdates.get(detail.id) || []}
-              vehicle={vehicles.find(item => item.id === detail.vehicle_id)}
-              service={services.find(item => item.id === detail.service_id)}
-              onDismiss={() => setDetailId(null)} />}
+            <Presence value={detail}>{(booking, open) => (
+              <JobDetails booking={booking} open={open} updates={customerUpdates.get(booking.id) || []}
+                vehicle={vehicles.find(item => item.id === booking.vehicle_id)}
+                service={services.find(item => item.id === booking.service_id)}
+                onDismiss={() => setDetailId(null)} />
+            )}</Presence>
             <div className="customer-workspace">
               <section className="account-section" id="garaz" tabIndex={-1}>
                 <div className="account-section-title">
-                  <h2>Moje garáž <b>{vehicles.length}</b></h2>
+                  <h2>Moje garáž <b><RollingNumber value={vehicles.length} /></b></h2>
                   <button className="account-outline-button" aria-expanded={showVehicleForm}
                     disabled={busy} onClick={() => {
                       if (feedbackTarget === 'garaz') setError('')
@@ -730,17 +736,17 @@ export default function AccountPage() {
                     {showVehicleForm ? 'Zavřít formulář' : 'Přidat vozidlo'}
                   </button>
                 </div>
-                {feedbackTarget === 'garaz' && feedback}
-                {!vehicles.length && <p className="account-hint">Přidejte vůz, aby se vám rezervace ukládaly do účtu. Bez uloženého vozu rezervujete jako host.</p>}
-                {showVehicleForm && <form className="account-inline-form" onSubmit={addVehicle}>
+                <Appear when={feedbackTarget === 'garaz' && feedback}>{feedback}</Appear>
+                <Appear when={!vehicles.length}><p className="account-hint">Přidejte vůz, aby se vám rezervace ukládaly do účtu. Bez uloženého vozu rezervujete jako host.</p></Appear>
+                <Appear when={showVehicleForm}><form className="account-inline-form" onSubmit={addVehicle}>
                   <p>Ukázková garáž. Použijte pouze smyšlené údaje.</p>
                   <label>Značka<input maxLength={60} placeholder="Škoda" value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm,make:e.target.value})} required pattern=".*\S.*" /></label>
                   <label>Model<input maxLength={60} placeholder="Octavia" value={vehicleForm.model} onChange={e => setVehicleForm({...vehicleForm,model:e.target.value})} required pattern=".*\S.*" /></label>
                   <label>Rok výroby<select value={vehicleForm.year} onChange={e => setVehicleForm({...vehicleForm,year:e.target.value})}><option value="">Neuvedeno</option>{yearOptions.map(year => <option key={year} value={year}>{year}</option>)}</select></label>
                   <label>SPZ (volitelné)<input maxLength={16} placeholder="DEMO" value={vehicleForm.registration} onChange={e => setVehicleForm({...vehicleForm,registration:e.target.value})} /></label>
                   <button className="account-submit" disabled={busy}>{busy && feedbackTarget === 'garaz' ? 'Ukládám…' : 'Uložit vozidlo'}</button>
-                </form>}
-                <div className="account-vehicle-grid">
+                </form></Appear>
+                <div className="account-vehicle-grid" ref={vehicleList}>
                   {vehicles.map(vehicle => <article className="account-vehicle" key={vehicle.id}>
                     <div>
                       <h3>{vehicle.make} {vehicle.model}</h3>
@@ -753,7 +759,7 @@ export default function AccountPage() {
               </section>
               <section className="account-section" id="zakazky" tabIndex={-1}>
                 <div className="account-section-title">
-                  <h2>Moje zakázky <b>{bookings.length}</b></h2>
+                  <h2>Moje zakázky <b><RollingNumber value={bookings.length} /></b></h2>
                   <button className="account-outline-button" disabled={busy || loading}
                     onClick={() => { setFeedbackTarget(''); loadDashboard() }}>{loading ? 'Načítám…' : 'Obnovit'}</button>
                 </div>
@@ -768,7 +774,7 @@ export default function AccountPage() {
                     </button>
                   ))}
                 </div>}
-                <div className="customer-booking-list" key={filter}>
+                <div className="customer-booking-list" key={filter} ref={jobList}>
                   {visibleJobs.map(booking => (
                     <CustomerJob key={booking.id} booking={booking} past={isPast(booking)}
                       vehicle={vehicles.find(item => item.id === booking.vehicle_id)}

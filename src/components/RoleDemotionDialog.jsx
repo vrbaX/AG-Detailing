@@ -1,10 +1,12 @@
 import { useLayoutEffect, useRef } from 'react'
 
-export default function RoleDemotionDialog({ request, busy, stale, onDismiss, onConfirm }) {
+export default function RoleDemotionDialog({ request, open, busy, stale, onDismiss, onConfirm }) {
   const dialogRef = useRef(null)
   const backRef = useRef(null)
   const accepted = useRef(false)
   useLayoutEffect(() => {
+    if (!open) return undefined
+    accepted.current = false
     const dialog = dialogRef.current
     dialog.showModal()
     backRef.current.focus()
@@ -15,7 +17,7 @@ export default function RoleDemotionDialog({ request, busy, stale, onDismiss, on
         ? origin : document.getElementById('tym-a-opravneni')
       target?.focus({ preventScroll: true })
     }
-  }, [request])
+  }, [open, request])
   return (
     <dialog ref={dialogRef} className="reservation-close-dialog" aria-labelledby="demote-title"
       aria-describedby="demote-account demote-info"

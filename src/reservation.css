@@ -94,7 +94,7 @@
 .reserve-estimate small { display:block; font-size:12px; margin-top:5px; color:#c2c6c8 }
 .reserve-phone .text-link { margin-top:12px; min-height:44px }
 .reserve-estimate strong {
-  display:block; animation:quote .26s var(--ease); white-space:nowrap; font:400 clamp(24px,2vw,32px)/1.1 var(--display); letter-spacing:.025em;
+  display:block; white-space:nowrap; font:400 clamp(24px,2vw,32px)/1.1 var(--display); letter-spacing:.025em;
 }
 .reserve-grid, .reserve-phone { display:grid; align-items:start; grid-template-columns:minmax(0,1.42fr) minmax(370px,1fr); gap:20px }
 .reserve-options p, .reserve-form p { font-size:14px; line-height:1.65 }
@@ -132,7 +132,7 @@
 .reserve-breakdown dd { font-weight:750; font-size:16px; margin-top:4px; white-space:nowrap }
 .reserve-breakdown > div:last-child { text-align:right }
 .reserve-breakdown > div:last-child dd, .reserve-form-total strong {
-  font:400 24px/1.2 var(--display); letter-spacing:.02em; animation:quote .26s var(--ease);
+  font:400 24px/1.2 var(--display); letter-spacing:.02em;
 }
 .reserve-custom { align-items:center; min-height:44px; margin-block:4px 2px }
 .reserve-custom span { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; color:#c2c6c8 }
@@ -207,18 +207,8 @@
   transition:text-decoration-color .2s,text-underline-offset .2s;
 }
 .reserve-form summary:is(:hover,:focus-visible) span { text-decoration-color:var(--rosso); text-underline-offset:5px }
-@media (prefers-reduced-motion:no-preference) {
-  @supports (interpolate-size:allow-keywords) {
-    .reserve-form details::details-content {
-      interpolate-size:allow-keywords; height:0; opacity:0; overflow:clip; overflow-clip-margin:5px;
-      transition:height .3s var(--ease),opacity .2s,content-visibility .3s allow-discrete;
-    }
-    .reserve-form details[open]::details-content { height:auto; opacity:1 }
-  }
-}
 .reserve-form [role=alert], .reserve-form [role=status] {
   border-left:3px solid var(--rosso); color:#ffc1bf; padding-left:12px; margin-bottom:16px;
-  animation:rise .4s var(--ease);
 }
 .reserve-form-footer {
   border-top:1px solid var(--line); background:var(--carbon-surface); animation:rise .44s .2s var(--ease) backwards;
@@ -278,10 +268,10 @@
   .reserve-page { --reserve-padding:16px }
   .reserve-body, .reserve-content { gap:16px }
   .reserve-body { padding-block:16px 40px }
-  .reserve-quote { grid-template-columns:auto 1fr; gap:12px; align-items:center; padding-block:14px }
+  .reserve-quote { grid-template-columns:auto 1fr; gap:0 12px; align-items:center; padding-block:14px }
   .reserve-quote-summary {
     display:flex; align-items:center; justify-content:space-between; gap:8px;
-    grid-column:1/-1; padding-bottom:12px; border-bottom:1px solid var(--line);
+    grid-column:1/-1; padding-bottom:12px; margin-bottom:12px; border-bottom:1px solid var(--line);
   }
   .reserve-quote-summary strong { display:block; font-size:14px }
   .reserve-quote-summary span {
@@ -289,7 +279,7 @@
   }
   .reserve-quote-summary button { min-height:44px; font-size:11px }
   .reserve-quote-fields[data-expanded=false] { display:none }
-  .reserve-quote-fields { grid-column:1/-1; display:grid; gap:12px; animation:rise .4s var(--ease) }
+  .reserve-quote-fields { grid-column:1/-1; display:grid; gap:12px; padding-bottom:12px }
   .reserve-quote .reserve-jump { grid-column:2; justify-self:end; margin:0; font-size:11px }
   .reserve-quote select { font-size:16px; padding-inline:7px }
   .reserve-quote-fields span, .reserve-estimate span { font-size:10px; margin-bottom:4px }

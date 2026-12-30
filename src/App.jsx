@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Navbar, { Brand } from './components/Navbar'
 import Hero from './components/Hero'
+import { RollingNumber } from './components/Motion'
 import { loadAccount, useNavigation } from './lib/navigation'
 import { ContactDetails } from './components/ContactDetails'
 import ReservationPage from './components/ReservationPage'
@@ -39,7 +40,7 @@ function PriceCalculator({ quote, onChange, reservationUrl }) {
         </label>
       </div>
       <div className="price-calculator-result" aria-live="polite">
-        <div><span>ODHAD CENY</span><strong key={estimate}>{estimate.toLocaleString('cs-CZ')} Kč</strong></div>
+        <div><span>ODHAD CENY</span><strong><RollingNumber value={estimate} /> Kč</strong></div>
         <a href={reservationUrl} className="button-primary">Rezervovat</a>
       </div>
       <p className="price-calculator-footnote">Ukázkový výpočet. Výsledná částka je pouze orientační.</p>
@@ -166,7 +167,7 @@ function LandingPage() {
         </div>
       </section>
 
-      <footer className="wrap site-footer">
+      <footer className="wrap site-footer reveal">
         <Brand />
         <small>Ukázkový web · Ilustrační snímky vytvořené pomocí AI<br /><a href="/third-party-notices.txt">Licence písem a softwaru</a></small>
         <a href="#top" className="text-link">Zpět nahoru</a>

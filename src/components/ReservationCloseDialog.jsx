@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef } from 'react'
 
-export default function ReservationCloseDialog({ request, bookingLabel, busy, statusChanged, onDismiss, onConfirm }) {
+export default function ReservationCloseDialog({ request, open, bookingLabel, busy, statusChanged, onDismiss, onConfirm }) {
   const dialogRef = useRef(null)
   const backRef = useRef(null)
   const confirmed = useRef(false)
   const cancel = request.status === 'cancelled'
   useLayoutEffect(() => {
+    if (!open) return undefined
+    confirmed.current = false
     const dialog = dialogRef.current
     dialog.showModal()
     backRef.current.focus()
@@ -16,7 +18,7 @@ export default function ReservationCloseDialog({ request, bookingLabel, busy, st
         ? request.trigger : document.getElementById('zakazky')
       target?.focus({ preventScroll: true })
     }
-  }, [request])
+  }, [open, request])
   return (
     <dialog ref={dialogRef} className="reservation-close-dialog" aria-labelledby="reservation-close-title"
       aria-describedby="reservation-close-booking reservation-close-description"

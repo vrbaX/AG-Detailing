@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import DemoNotice from './DemoNotice'
+import { Appear, RollingNumber } from './Motion'
 import { formatPrice } from '../lib/reservation'
 import { guestRequest, submitGuestBooking } from '../lib/guestBooking'
 
@@ -74,12 +75,12 @@ export default function BookingForm({ plan, busy, onBusy, onSent, account, onSub
           </label>
         </details>}
       </fieldset>
-      {!plan.indices.length && <p role="status">Vyberte alespoň jednu položku péče.</p>}
-      {error && <p role="alert">{error}</p>}
+      <Appear when={!plan.indices.length}><p role="status">Vyberte alespoň jednu položku péče.</p></Appear>
+      <Appear when={error}><p role="alert">{error}</p></Appear>
       <div className="reserve-form-footer">
         <div className="reserve-form-total">
           <span>Odhad celkem</span>
-          <strong key={plan.total}>{formatPrice(plan.total)}</strong>
+          <strong><RollingNumber value={plan.total} format={formatPrice} /></strong>
           <small>{plan.vehicle.label} · {plan.condition.label}</small>
         </div>
         <button className="button-primary" type="submit" disabled={busy || !plan.indices.length}>

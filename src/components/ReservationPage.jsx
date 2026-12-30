@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { Brand } from './Navbar'
 import { ContactDetails } from './ContactDetails'
 import BookingForm from './BookingForm'
+import { RollingNumber } from './Motion'
+import { animateChange } from '../lib/navigation'
 import { quoteParams, services, vehicleSizes, conditions } from '../lib/calculator'
 import { extraCost, formatPrice, presets, readReservation, reservationParams } from '../lib/reservation'
 import '../reservation.css'
@@ -67,7 +69,7 @@ function Quote({ plan, update, busy }) {
       </div>
       <div className="reserve-estimate" aria-live={plan.method === 'telefon' ? 'polite' : 'off'}>
         <span>Odhad celkem</span>
-        <strong key={plan.total}>{formatPrice(plan.total)}</strong>
+        <strong><RollingNumber value={plan.total} format={formatPrice} /></strong>
         {plan.method === 'telefon' && plan.extras > 0 && <small>z toho doplňky {formatPrice(plan.extras)}</small>}
       </div>
       {plan.method !== 'telefon' && <button className="text-link reserve-jump" type="button" onClick={() => {
@@ -88,15 +90,15 @@ function CareEstimate({ plan }) {
     <dl className="reserve-breakdown" aria-live="polite" aria-atomic="true">
       <div>
         <dt>Základ</dt>
-        <dd>{formatPrice(plan.estimate)}</dd>
+        <dd><RollingNumber value={plan.estimate} format={formatPrice} /></dd>
       </div>
       <div>
         <dt>Doplňky</dt>
-        <dd>+{formatPrice(plan.extras)}</dd>
+        <dd>+<RollingNumber value={plan.extras} format={formatPrice} /></dd>
       </div>
       <div>
         <dt>Odhad celkem</dt>
-        <dd key={plan.total}>{formatPrice(plan.total)}</dd>
+        <dd><RollingNumber value={plan.total} format={formatPrice} /></dd>
       </div>
     </dl>
   )
@@ -192,20 +194,24 @@ export default function ReservationPage() {
     // Keep only calculator and option IDs in the URL, never customer data.
     const action = changes.method && changes.method !== method ? 'pushState' : 'replaceState'
     history[action](history.state, '', '?' + params)
-    setSent(null)
-    setPlan(readReservation(params))
-    if (changes.method) {
-      requestAnimationFrame(() => {
-        const content = document.getElementById('reserve-content')
-        if (!content) return
-        const top = content.getBoundingClientRect().top
-        if (window.innerHeight - top < 540) {
-          // Keep the method switcher in reach, even on smaller screens.
-          const offset = window.innerHeight < 520 ? 12 : 140
-          if (top > offset) window.scrollBy({ top: top - offset })
-        }
-      })
+    function apply() {
+      setSent(null)
+      setPlan(readReservation(params))
     }
+    if (!changes.method) {
+      apply()
+      return
+    }
+    animateChange('swap', apply, () => {
+      const content = document.getElementById('reserve-content')
+      if (!content) return
+      const top = content.getBoundingClientRect().top
+      if (window.innerHeight - top < 540) {
+        // Keep the method switcher in reach, even on smaller screens.
+        const offset = window.innerHeight < 520 ? 12 : 140
+        if (top > offset) window.scrollBy({ top: top - offset })
+      }
+    })
   }
 
   return (
@@ -238,8 +244,9 @@ export default function ReservationPage() {
             </section>
           )}
           {sent ? (
-            <section className="reserve-phone" role="status">
+            <section className="reserve-phone reserve-sent" role="status">
               <div>
+                <span className="reserve-sent-mark" aria-hidden="true" />
                 <h2>Ukázka uložena<span>.</span></h2>
                 <p>{plan.service.name} · {sent.date.split('-').reverse().join('. ')} v {sent.time}</p>
                 <p>Odhad celkem {formatPrice(plan.total)}</p>
@@ -254,8 +261,8 @@ export default function ReservationPage() {
             <div hidden={method !== 'web'}>
               <WebBooking fromAccount={fromAccount} plan={plan} update={update} busy={busy} onBusy={setBusy}
                 onSent={result => {
-                  setSent(result)
-                  requestAnimationFrame(() => document.getElementById('reserve-content')?.scrollIntoView())
+                  animateChange('swap', () => setSent(result),
+                    () => document.getElementById('reserve-content')?.scrollIntoView())
                 }} />
             </div>
           </>}

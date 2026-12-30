@@ -24,11 +24,24 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 
 ## Slight, vivid motion everywhere
 
-- Give every section a restrained entrance and every interactive control visible feedback. Cover navigation, service images, buttons, forms, price updates, FAQ answers and portal states.
-- Use 160–260 ms for hover, focus and press feedback. Lift a button 2 px, draw a red underline or change the border. Use 400–650 ms for section reveals, with small staggered offsets, and a gentle zoom on photography.
+Every visible state change needs a small, smooth transition. Nothing should appear, disappear, move or change value in a single frame. Mix the types below to suit the content.
+
+| Type | Where to use it | How |
+| --- | --- | --- |
+| Open and close | Cards, dialogs, menus, details, inline forms, alerts and toasts | Animate both directions. Use `Appear` or `Presence` from `src/components/Motion.jsx`, so content stays mounted, inert and unchanged until it has closed |
+| View swap | Pages, tabs, filters and booking methods | `animateChange` from `src/lib/navigation.js` |
+| Reorder | Lists whose cards are added, removed or filtered | `useGlide` from `src/lib/motion.js` |
+| Value change | Prices, counts and statuses | `RollingNumber`, or a keyed entrance for text. Announce only the final value |
+| Entrance | Sections, headings, photos and lists | Rise, masked reveal or drawn slashes, with a short stagger |
+| Scroll | Photographs and the header line | Scroll-driven CSS with a small range. Never control the scroll position |
+| Feedback | Hover, press, focus, invalid fields and work in progress | Lift, underline, nudge or a single fill |
+
+- Put shared motion in `src/motion.css`. Reuse a type before adding a new one. Build with CSS and browser APIs, without an animation library.
+- Give new components their entrance, exit and state changes in the same change that adds them.
+- Use 160–260 ms for hover, focus and press feedback. Lift a button 2 px, draw a red underline or change the border. Use 200–320 ms to open and close, 300–450 ms for rolling numbers and 400–650 ms for section reveals, with small staggered offsets, and a gentle zoom on photography.
 - Warm the next view without starting authentication. Keep the existing page visible while code loads, then crossfade in a single 250–350 ms transition. Never wait for an exit animation before starting navigation. Preserve the active form and filters on refresh.
 - Check browser history, modified clicks, rapid slide changes, slow loads and the fallback without View Transitions.
-- Favor opacity and transforms. Avoid layout shifts, distracting loops, flashing, forced autoplay and movement that implies a static panel is clickable.
+- Favor opacity and transforms. Animate height only to open and close content in the page flow. Avoid sudden layout shifts, distracting loops, flashing, forced autoplay and movement that implies a static panel is clickable.
 - Respect `prefers-reduced-motion: reduce` throughout. Disable transitions, entrances and smooth scrolling while preserving visible focus and immediate state changes.
 
 ## Responsive scaling and action placement
@@ -38,6 +51,18 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 - Align mixed-size text on a shared baseline, including prices, counts and heading links. Center adjacent marks against the visible letters, accounting for Czech accents. Size the slashes relative to the label font and keep them aligned during hover and reduced motion. Check close-ups at normal and fractional zoom, including wrapped labels.
 - Scale headings and spacing before shrinking controls. Aim for touch targets at least 44 × 44 CSS pixels, primary actions 48–56 px tall, and 16 px mobile inputs. Let rows wrap or stack. Keep labels, keyboard focus, feedback and disabled-state explanations visible.
 - Check at 320, 390, 768, 1024, 1366 and 1920 CSS pixels wide, short landscape heights and 200% zoom. Verify there is no horizontal scrolling, clipping, obscured anchor targets or collision between Czech accents. Check the first viewport and every form with actual or representative data.
+
+## Model choice
+
+Match the model to the difficulty of the task, and change it when the difficulty changes. This applies to delegated work and to suggesting a switch for the main session.
+
+| Task | Model |
+| --- | --- |
+| Simple: searches, copy edits, renames, single-value style changes | Fast, low-cost model |
+| Standard: components, styling, tests and contained bug fixes | Balanced model |
+| Hard: authentication, Row Level Security, migrations, booking conflicts, pricing logic, and bugs that survived a first fix | Most capable model |
+
+Start with the lowest tier that fits. Move up when an attempt fails or the task reaches a harder row. Run the same checks whichever model did the work.
 
 ## Checks
 

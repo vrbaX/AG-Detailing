@@ -15,6 +15,7 @@
   --radius-surface:5px;
   --display:Anton, Impact, sans-serif;
   --ease:cubic-bezier(.2,.72,.24,1);
+  --motion-close:.3s; /* closeTime in src/lib/motion.js */
   --weave:url(/images/carbon.svg);
   --carbon-surface:radial-gradient(ellipse at 18% 0%, #68717b1c, transparent 58%),
     linear-gradient(118deg, #06070885, #11131540 32%, #0a0b0d99 66%, #11131540), var(--weave) var(--carbon);
@@ -180,7 +181,7 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .price-calculator select:is(:hover,:focus) { border-color:var(--rosso) }
 .price-calculator-result { display:flex; align-items:center; justify-content:space-between; gap:15px; border-top:1px solid var(--line); padding-top:22px }
 .price-calculator-result span { display:block; font-size:10px; font-weight:800; letter-spacing:.12em }
-.price-calculator-result strong { display:block; white-space:nowrap; font-size:35px; animation:quote .32s var(--ease) }
+.price-calculator-result strong { display:block; white-space:nowrap; font-size:35px }
 .price-calculator-footnote,.contact-copy small { display:block; font-size:12px; color:var(--muted); line-height:1.65 }
 .price-calculator-footnote,.contact-copy small { margin-top:18px }
 .faq-layout { grid-template-columns:2fr 3fr; position:relative; isolation:isolate }
@@ -251,7 +252,6 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .site-footer small { color:var(--muted) }
 
 @keyframes headline { from { opacity:.25; transform:translate3d(-14px,10px,0) } }
-@keyframes quote { from { color:var(--rosso); transform:translateY(7px) scale(.96) } }
 @keyframes rise { from { opacity:.12; transform:translate3d(0,20px,0) } }
 @keyframes develop { from { opacity:.45; transform:scale(1.05) } }
 .is-visible { animation:rise .48s var(--ease) backwards }
@@ -403,7 +403,7 @@ main[tabindex="-1"]:focus { outline:none }
 @keyframes depart { to { transform:scale(.985); opacity:.35 } }
 @keyframes arrive { from { opacity:0; transform:translateX(var(--entry,0)) scale(1.012) } }
 @media (prefers-reduced-motion:reduce) {
-  *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important }
+  *,*::before,*::after,*::backdrop,*::details-content { animation:none !important; transition:none !important; scroll-behavior:auto !important }
   .service:is(:hover,:focus-visible) img, a:hover svg, .button-primary:hover, .button-secondary:hover, button:enabled:active { transform:none }
 }
 

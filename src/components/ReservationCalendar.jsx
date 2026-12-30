@@ -82,7 +82,7 @@ function StaffCalendar({ loadMonth, refreshKey }) {
       <div className="reservation-calendar__layout">
         <section className="reservation-calendar__month" aria-labelledby="reservation-calendar-month">
           <div className="reservation-calendar__toolbar">
-            <h3 id="reservation-calendar-month" aria-live="polite">{monthLabel(first)}</h3>
+            <h3 id="reservation-calendar-month" aria-live="polite"><span key={first}>{monthLabel(first)}</span></h3>
             <div className="reservation-calendar__nav" role="group" aria-label="Navigace v kalendáři">
               <button type="button" aria-label="Předchozí měsíc" onClick={() => setSelected((key) => shiftMonth(key, -1))}>Zpět</button>
               <button type="button" onClick={() => setSelected(shopDay())}>Dnes</button>
@@ -91,7 +91,7 @@ function StaffCalendar({ loadMonth, refreshKey }) {
           </div>
           <table className="reservation-calendar__grid" aria-labelledby="reservation-calendar-month" ref={grid}>
             <thead><tr>{weekdays.map((label, i) => <th key={label} scope="col" abbr={label}>{shortWeekdays[i]}</th>)}</tr></thead>
-            <tbody>{weeks.map((week, n) => (
+            <tbody key={first}>{weeks.map((week, n) => (
               <tr key={n}>{week.map((key, i) => {
                 if (!key) return <td key={i} />
                 const count = days?.get(key)?.length || 0
@@ -119,11 +119,11 @@ function StaffCalendar({ loadMonth, refreshKey }) {
           <div className="reservation-calendar__agenda-heading">
             <div className="reservation-calendar__date">
               <span className="eyebrow portal-kicker">Celý den</span>
-              <h3 id="reservation-calendar-day" aria-live="polite">{dayLabel(selected)}</h3>
+              <h3 id="reservation-calendar-day" aria-live="polite"><span key={selected}>{dayLabel(selected)}</span></h3>
             </div>
             {entries.length > 0 && <span className="reservation-calendar__summary">{entries.length} {entries.length <= 4 ? 'rezervace' : 'rezervací'}</span>}
           </div>
-          {entries.length ? <ul className="reservation-calendar__entries" aria-labelledby="reservation-calendar-day">
+          {entries.length ? <ul key={selected} className="reservation-calendar__entries" aria-labelledby="reservation-calendar-day">
               {entries.map((row, i) => (
                 <li className="reservation-calendar__entry" key={i}>
                   <div className="reservation-calendar__time"><time dateTime={row.start_at}>{formatTimelineTime(row.start_at, selected, timeline.slots)}</time>
@@ -132,7 +132,7 @@ function StaffCalendar({ loadMonth, refreshKey }) {
                     <span className={'staff-status status-' + row.status}>{statusLabels[row.status] || 'Neznámý stav'}</span></div>
                 </li>
               ))}
-            </ul> : <p className="reservation-calendar__empty">Na tento den nejsou naplánované žádné rezervace.</p>}
+            </ul> : <p key={selected} className="reservation-calendar__empty">Na tento den nejsou naplánované žádné rezervace.</p>}
         </section>}
       </div>
     </section>

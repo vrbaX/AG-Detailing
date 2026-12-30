@@ -97,7 +97,8 @@
 .account-card-heading .button-primary { margin-top:20px }
 .account-pending { min-height:min(540px,65svh) }
 .account-pending .route-progress { position:absolute }
-.account-form { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; margin-top:24px }
+.account-form { --fold-gap:16px; display:grid; grid-template-columns:minmax(0,1fr); gap:0 16px; margin-top:8px }
+.account-form > :not(.fold) { margin-top:var(--fold-gap) }
 .password-field { display:grid; gap:7px }
 .password-label { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px }
 .password-label:has(button) { margin-block:-10px -6px }
@@ -236,7 +237,7 @@
 .account-inline-form {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:end;
 }
-.account-inline-form:has(+ .account-vehicle-grid:not(:empty)) { margin-bottom:16px }
+.fold:has(+ .account-vehicle-grid:not(:empty)) .account-inline-form { margin-bottom:16px }
 .account-inline-form .account-submit { grid-column:1/-1 }
 .staff-booking h3 { font-size:20px; margin:10px 0 6px }
 .staff-date-change, .staff-booking-times {
@@ -387,7 +388,9 @@
 }
 .staff-job-card .staff-booking-controls:empty { display:none }
 .staff-job-card:has(.staff-booking-controls:empty) { grid-template-columns:minmax(0,1fr) }
-.staff-team-row { justify-content:space-between }
+.staff-team-row { justify-content:space-between; row-gap:0; padding-block:calc(clamp(14px,1.5vw,24px) - 6px); --fold-gap:6px }
+.staff-team-row > :not(.fold), .staff-role-feedback { margin-block:6px }
+.staff-team-row > .fold { flex:1 0 100% }
 .staff-team-person { min-width:0 }
 .staff-team-person small, .staff-date-change small { display:block; margin-top:4px }
 .staff-team-person small, .staff-booking small, .staff-job-locked { color:#adb3b5; font-size:13px; line-height:1.6 }
@@ -411,16 +414,16 @@
 .staff-booking-controls, .staff-reschedule, .staff-reschedule-form {
   display:grid; grid-template-columns:minmax(0,1fr); gap:12px;
 }
+.staff-reschedule { --fold-gap:12px; gap:0 }
 .staff-reschedule-form { padding-top:12px; border-top:1px solid var(--line) }
 
 @keyframes portal-enter { from { opacity:.25; transform:translateY(10px) } }
 .account-intro, .account-card, .account-welcome, .account-section, .staff-metrics-grid,
-.account-inline-form, .staff-reschedule-form, .staff-booking, .customer-booking, .account-vehicle {
+.staff-booking, .customer-booking, .account-vehicle {
   animation:portal-enter .46s var(--ease) backwards;
 }
 .account-card, .account-section:nth-of-type(2) { animation-delay:.04s }
 .account-section:nth-of-type(3) { animation-delay:.08s }
-.account-alert { animation:portal-enter .2s var(--ease) }
 
 @media (max-width:1100px) {
   .account-content { width:calc(100% - 48px) }
@@ -440,7 +443,7 @@
     display:block; max-width:500px; padding:clamp(70px,17svh,215px) 0 16px;
   }
   .account-card { padding:clamp(18px,5vw,32px) }
-  .account-form { margin-top:18px; gap:14px }
+  .account-form { margin-top:4px; --fold-gap:14px }
   .customer-workspace { grid-template-columns:minmax(0,1fr) }
   .account-inline-form { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .account-vehicle-grid { grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr)) }
@@ -509,7 +512,7 @@
   .auth-header { min-height:64px }
   .account-intro { padding-top:32px }
   .account-card { padding-block:20px }
-  .account-form { margin-top:16px; gap:12px }
+  .account-form { margin-top:4px; --fold-gap:12px }
   .account-auth-layout { padding-block:18px }
 }
 @media (max-width:900px) and (max-height:800px) {
@@ -772,9 +775,6 @@ body:has(.job-details[open]) { overflow:hidden }
   margin-top:20px; padding-top:16px; border-top:1px solid var(--line);
 }
 .reservation-close-dialog__actions button { flex:1 1 auto; min-height:48px; white-space:normal }
-@media (prefers-reduced-motion:no-preference) {
-  .job-details[open], .reservation-close-dialog[open] { animation:portal-enter .18s var(--ease) backwards }
-}
 @media (max-width:400px) {
   .reservation-close-dialog__actions { flex-direction:column }
 }

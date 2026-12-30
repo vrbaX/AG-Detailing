@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import './index.css'
+import './motion.css'
 import { readAuthLink, captureEmailLink } from './lib/authLinks'
 
 // A Site URL fallback can deliver the email callback to the homepage.

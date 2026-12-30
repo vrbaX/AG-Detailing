@@ -1,0 +1,132 @@
+/* Shared motion. AGENTS.md describes when to use each type. */
+
+/* Open and close: rows collapse in the page flow. A grid gap cannot shrink, so a parent
+   with row spacing sets --fold-gap and keeps its own row-gap at zero. */
+.fold { display:grid; grid-template-rows:1fr; grid-column:1/-1; min-width:0 }
+.fold > div { min-width:0; min-height:0; overflow:clip; overflow-clip-margin:6px }
+.fold > div > * { margin-top:var(--fold-gap,0px) }
+.fold[data-open=false] { grid-template-rows:0fr; opacity:0 }
+.account-notice[data-open=false], .staff-search-clear[inert] { opacity:0; visibility:hidden }
+dialog:not([open]) { pointer-events:none }
+.rolling-number { position:relative; font-variant-numeric:tabular-nums }
+
+.reserve-sent-mark {
+  display:block; width:9px; height:38px; margin:2px 0 20px 9px; transform:skew(-22deg);
+  background:var(--rosso); box-shadow:17px 0 var(--rosso),34px 0 var(--rosso);
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .fold {
+    transition:grid-template-rows var(--motion-close) var(--ease), opacity .2s;
+  }
+  @starting-style {
+    .fold { grid-template-rows:0fr; opacity:0 }
+  }
+  .account-notice { transition:opacity .22s, transform .26s var(--ease), visibility .26s }
+  .account-notice[data-open=false] { transform:translateY(16px) }
+  @starting-style {
+    .account-notice { opacity:0; transform:translateY(16px) }
+  }
+  .staff-search-clear { transition:opacity .2s, visibility .2s, text-decoration-color .2s, transform .2s var(--ease) }
+  .staff-search-clear[inert] { transform:translateX(8px) }
+
+  dialog, dialog::backdrop {
+    opacity:0;
+    transition:opacity .22s, transform .24s var(--ease), display .24s allow-discrete, overlay .24s allow-discrete;
+  }
+  dialog { transform:translateY(14px) scale(.975) }
+  dialog[open], dialog[open]::backdrop { opacity:1 }
+  dialog[open] { transform:none }
+  @starting-style {
+    dialog[open], dialog[open]::backdrop { opacity:0 }
+    dialog[open] { transform:translateY(14px) scale(.975) }
+  }
+
+  details::details-content {
+    opacity:0; transition:opacity .22s, content-visibility .3s allow-discrete;
+  }
+  details[open]::details-content { opacity:1 }
+  @supports (interpolate-size:allow-keywords) {
+    details::details-content {
+      interpolate-size:allow-keywords; height:0; overflow:clip; overflow-clip-margin:5px;
+      transition:height .3s var(--ease), opacity .22s, content-visibility .3s allow-discrete;
+    }
+    details[open]::details-content { height:auto }
+  }
+
+  /* View swap: unchanged pixels hold still while the rest crossfades. */
+  :root[data-motion="swap"]::view-transition-old(root) { animation:swap-out .24s linear both; mix-blend-mode:plus-lighter }
+  :root[data-motion="swap"]::view-transition-new(root) { animation:swap-in .24s linear both; mix-blend-mode:plus-lighter }
+  :root[data-motion="swap"] .job-filters button[aria-pressed=true]::after { view-transition-name:tab-mark }
+
+  /* Value change */
+  .staff-status { animation:badge-in .3s var(--ease) backwards }
+  .booking-progress-fill { animation:grow .6s .1s var(--ease) backwards; transform-origin:left }
+  .booking-progress-node { transition:background-color .26s, border-color .26s, color .26s }
+  .reserve-choices input:checked::after { animation:tick .24s var(--ease) backwards }
+  .reserve-custom .text-link, .reserve-estimate small { animation:fade-in .24s backwards }
+
+  /* Entrance */
+  .eyebrow::before { animation:slashes .5s .08s var(--ease) backwards }
+  .reveal:not(.is-visible) .eyebrow::before { animation:none }
+  .reserve-sent-mark { animation:slashes .6s .16s var(--ease) backwards }
+  .service.is-visible .service-photo { animation:unveil .62s var(--ease) backwards; animation-delay:inherit }
+  .section-top:has(.section-heading.is-visible)::after { animation:sweep .65s .1s var(--ease) backwards }
+  .price-row:nth-child(2), .staff-booking:nth-child(2), .staff-team-row:nth-child(2) { animation-delay:.05s }
+  .price-row:nth-child(3), .staff-booking:nth-child(3), .staff-team-row:nth-child(3) { animation-delay:.1s }
+  .price-row:nth-child(n+4), .staff-booking:nth-child(n+4), .staff-team-row:nth-child(n+4) { animation-delay:.15s }
+  .staff-team-row, .account-hint, .account-empty { animation:settle .4s var(--ease) backwards }
+  .reservation-timeline, .reservation-calendar__notice, .reservation-calendar__entries,
+  .reservation-calendar__empty, .reservation-calendar__grid tbody { animation:settle .32s var(--ease) backwards }
+  .reservation-timeline__entry, .reservation-calendar h3 > span { animation:fade-in .26s backwards }
+  .reservation-calendar__count { animation:badge-in .26s var(--ease) backwards }
+  .reservation-timeline__marks > i { transition:height .2s var(--ease), background-color .2s }
+
+  /* Feedback */
+  :is(input,select,textarea):user-invalid { animation:nudge .26s ease-out }
+  [aria-busy=true] :is(.button-primary,.account-submit)[type=submit]::after {
+    background:#ffffff2e; animation:fill 1.4s var(--ease) both;
+  }
+
+  /* Scroll: clip instead of hiding overflow, so the page stays the scroll container. */
+  @supports (animation-timeline:view()) {
+    .service-photo, .reservation { overflow:clip }
+    .service-photo img { animation:drift linear both; animation-timeline:view() }
+    .reservation-photo { animation:drift linear both; animation-timeline:view() }
+    .site-header::after {
+      content:""; position:absolute; inset:auto 0 -1px; height:2px; pointer-events:none;
+      background:var(--rosso); transform-origin:left; animation:grow linear both; animation-timeline:scroll(root);
+    }
+  }
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:960px) {
+  .links.open a { animation:settle .26s var(--ease) backwards }
+  .links.open a:nth-child(2) { animation-delay:.03s }
+  .links.open a:nth-child(3) { animation-delay:.06s }
+  .links.open a:nth-child(4) { animation-delay:.09s }
+  .links.open a:nth-child(5) { animation-delay:.12s }
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:760px) {
+  .reserve-quote-fields {
+    interpolate-size:allow-keywords; overflow:clip; overflow-clip-margin:5px;
+    transition:height .3s var(--ease), padding-bottom .3s var(--ease), opacity .2s, display .3s allow-discrete;
+  }
+  .reserve-quote-fields[data-expanded=false] { height:0; padding-bottom:0; opacity:0 }
+  @starting-style {
+    .reserve-quote-fields[data-expanded=true] { height:0; padding-bottom:0; opacity:0 }
+  }
+}
+
+@keyframes swap-out { to { opacity:0 } }
+@keyframes swap-in { from { opacity:0 } }
+@keyframes fade-in { from { opacity:0 } }
+@keyframes settle { from { opacity:.15; transform:translateY(10px) } }
+@keyframes badge-in { from { opacity:.2; transform:scale(.88) } }
+@keyframes grow { from { transform:scaleX(0) } }
+@keyframes tick { from { clip-path:inset(100% 0 0 0) } to { clip-path:inset(0) } }
+@keyframes slashes { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0 -500% 0 0) } }
+@keyframes unveil { from { clip-path:inset(0 0 42% 0) } to { clip-path:inset(0) } }
+@keyframes sweep { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
+@keyframes nudge { 25% { transform:translateX(-4px) } 60% { transform:translateX(3px) } }
+@keyframes fill { from { transform:translateX(-100%) } to { transform:translateX(-6%) } }
+@keyframes drift { from { scale:1.07; translate:0 -2.5% } to { scale:1.07; translate:0 2.5% } }

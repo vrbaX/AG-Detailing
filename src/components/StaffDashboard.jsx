@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import RoleDemotionDialog from './RoleDemotionDialog'
 import ReservationCloseDialog from './ReservationCloseDialog'
+import { Appear, Presence, RollingNumber } from './Motion'
+import { useGlide } from '../lib/motion'
+import { animateChange } from '../lib/navigation'
 import { nextJobAction, statusLabels as labels } from '../lib/bookingStatus'
 
 const statuses = Object.keys(labels)
@@ -69,7 +72,7 @@ function JobCard({
     <article className="staff-booking staff-job-card" id={`zakazka-${booking.id}`} tabIndex={-1} aria-labelledby={`vozidlo-${booking.id}`}>
       <div className="staff-booking-main">
         <div className="staff-booking-heading">
-          <span className={`staff-status status-${booking.status}`}>{labels[booking.status] || booking.status}</span>
+          <span key={booking.status} className={`staff-status status-${booking.status}`}>{labels[booking.status] || booking.status}</span>
           <span className="staff-booking-id">#{booking.id.slice(0, 8).toUpperCase()}</span>
         </div>
         <h3 id={`vozidlo-${booking.id}`}>{vehicleName(booking, vehicle)}</h3>
@@ -172,7 +175,7 @@ function JobCard({
                 >
                   {showDateEditor ? 'Zavřít změnu termínu' : 'Změnit termín'}
                 </button>
-                {showDateEditor && (
+                <Appear when={showDateEditor}>
                   <form
                     className="staff-reschedule-form"
                     onSubmit={(event) => {
@@ -199,7 +202,7 @@ function JobCard({
                     </button>
                     <small>Délka služby a časová rezerva se přepočítají automaticky.</small>
                   </form>
-                )}
+                </Appear>
               </div>
             )}
           </>
@@ -220,19 +223,20 @@ function JobCard({
           <span className="staff-job-locked">Čeká na potvrzení administrátorem</span>
         )}
       </div>
-      {admin && closeRequest && (
+      <Presence value={admin && closeRequest}>{(request, open) => (
         <ReservationCloseDialog
-          request={closeRequest}
+          request={request}
+          open={open}
           bookingLabel={`${vehicleName(booking, vehicle)} · ${booking.start_at ? date(booking.start_at, 'Europe/Prague') + ' (čas v Praze)' : 'Termín není stanoven'} · #${booking.id.slice(0, 8).toUpperCase()}`}
-          busy={busy || refreshing}
-          statusChanged={booking.status !== closeRequest.previousStatus}
+          busy={open && (busy || refreshing)}
+          statusChanged={open && booking.status !== request.previousStatus}
           onDismiss={() => setCloseRequest(null)}
           onConfirm={() => {
             setCloseRequest(null)
-            if (!busy && !refreshing && booking.status === closeRequest.previousStatus) onStatusChange(booking, closeRequest.status)
+            if (!busy && !refreshing && booking.status === request.previousStatus) onStatusChange(booking, request.status)
           }}
         />
-      )}
+      )}</Presence>
     </article>
   )
 }
@@ -261,6 +265,8 @@ export default function StaffDashboard({
   const [queueChoice, setQueueChoice] = useState(null)
   const [roleNotice, setRoleNotice] = useState(null)
   const [demotion, setDemotion] = useState(null)
+  const queueList = useGlide()
+  const teamList = useGlide()
   const openAssignments = useMemo(() => {
     const byEmployee = new Map()
     for (const booking of bookings) {
@@ -451,17 +457,18 @@ export default function StaffDashboard({
         </div>
         <div className="staff-metrics-grid" aria-label="Souhrn zakázek">
           {metrics.map(([label, count]) => (
-            <article key={label}><span>{label}</span><strong>{count}</strong></article>
+            <article key={label}><span>{label}</span><strong><RollingNumber value={count} /></strong></article>
           ))}
         </div>
       </section>
-      {admin && demotion && <RoleDemotionDialog request={demotion} busy={busy || loading} stale={staleDemotion}
+      <Presence value={admin && demotion}>{(request, open) => <RoleDemotionDialog request={request} open={open}
+        busy={open && (busy || loading)} stale={open && staleDemotion}
         onDismiss={() => setDemotion(null)}
         onConfirm={() => {
           if (busy || loading || staleDemotion) return
           setDemotion(null)
-          changeRole(demotion.person, 'customer', demotion.jobs)
-        }} />}
+          changeRole(request.person, 'customer', request.jobs)
+        }} />}</Presence>
       {children}
       {admin && (
         <section className="account-section staff-search-section">
@@ -475,11 +482,9 @@ export default function StaffDashboard({
               onChange={(event) => changeSearch(event.target.value)}
               placeholder="Hledat účet nebo zakázku"
             />
-            {searchTerm && (
-              <button type="button" onClick={() => changeSearch('')} aria-label="Vymazat hledání">
-                Vymazat
-              </button>
-            )}
+            <button type="button" className="staff-search-clear" inert={!searchTerm} onClick={() => changeSearch('')} aria-label="Vymazat hledání">
+              Vymazat
+            </button>
           </div>
           </div>
           <div className="staff-search-tabs" role="group" aria-label="Rozsah vyhledávání">
@@ -492,7 +497,7 @@ export default function StaffDashboard({
                 key={tab.id}
                 type="button"
                 className={searchScope === tab.id ? 'is-active' : ''}
-                onClick={() => setSearchScope(tab.id)}
+                onClick={() => animateChange('swap', () => setSearchScope(tab.id))}
                 aria-pressed={searchScope === tab.id}
               >
                 {tab.label}
@@ -508,12 +513,12 @@ export default function StaffDashboard({
           <div className="staff-queue-tabs" role="group" aria-label="Zobrazit zakázky">
             {groups.map((group) => (
               <button key={group.id} type="button" className={queue.id === group.id ? 'is-active' : ''}
-                aria-pressed={queue.id === group.id} aria-controls="staff-queue-list" onClick={() => setQueueChoice(group.id)}>
+                aria-pressed={queue.id === group.id} aria-controls="staff-queue-list" onClick={() => animateChange('swap', () => setQueueChoice(group.id))}>
                 {group.label} <b>{group.jobs.length}</b>
               </button>
             ))}
           </div>
-          <div className="staff-booking-list" id="staff-queue-list" aria-label={queue.label}>
+          <div className="staff-booking-list" ref={queueList} id="staff-queue-list" aria-label={queue.label}>
             {queue.jobs.length ? queue.jobs.map(job) : (
               <div className="account-empty staff-queue-empty">
                 <strong>{normalizedSearch ? 'Žádná odpovídající zakázka.' : queue.empty}</strong>
@@ -531,8 +536,8 @@ export default function StaffDashboard({
             </h2>
           </div>
           <p className="staff-section-description">Při změně zaměstnance na zákazníka můžete předat jeho otevřené zakázky zpět do správy dílny.</p>
-          {roleNotice && !visibleTeam.some(person => person.id === roleNotice.id) && roleFeedback}
-          <div className="staff-team-list">
+          <Appear when={roleNotice && !visibleTeam.some(person => person.id === roleNotice.id)}>{roleFeedback}</Appear>
+          <div className="staff-team-list" ref={teamList}>
             {visibleTeam.map((person) => (
               <article className="staff-team-row" key={person.id}>
                 <div className="staff-team-person">
@@ -559,7 +564,7 @@ export default function StaffDashboard({
                 ) : (
                   <span className="staff-admin-label">Admin</span>
                 )}
-                {roleNotice?.id === person.id && roleFeedback}
+                <Appear when={roleNotice?.id === person.id}>{roleFeedback}</Appear>
               </article>
             ))}
             {!visibleTeam.length && (

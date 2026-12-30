@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { reducedMotion } from './motion.js'
 
 let activeTransition
 let accountModule
@@ -12,14 +13,19 @@ function loadAccount() {
 }
 
 // Never hold a snapshot open for a network request. Only animate the DOM swap.
-export function animateChange(kind, change) {
-  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+// `after` runs once the new DOM is in place, for example to scroll to it.
+export function animateChange(kind, change, after) {
+  function apply() {
     flushSync(change)
+    after?.()
+  }
+  if (!document.startViewTransition || reducedMotion()) {
+    apply()
     return
   }
   const root = document.documentElement
   root.dataset.motion = kind
-  const animation = document.startViewTransition(() => flushSync(change))
+  const animation = document.startViewTransition(apply)
   // A second navigation can supersede this snapshot before it is ready.
   animation.ready.catch(error => {
     if (error.name !== 'AbortError') console.error(error)

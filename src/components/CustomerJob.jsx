@@ -28,7 +28,7 @@ function JobSummary({ booking, vehicle, service }) {
           <h3>{vehicle ? `${vehicle.make} ${vehicle.model}` : 'Vozidlo'}</h3>
           {service && <p>{service.name}</p>}
         </div>
-        <span className={`staff-status status-${booking.status}`}>{statusLabels[booking.status]}</span>
+        <span key={booking.status} className={`staff-status status-${booking.status}`}>{statusLabels[booking.status]}</span>
       </div>
       <dl className="job-dates">
         <JobDate label="Přistavení" value={booking.start_at} />
@@ -84,13 +84,14 @@ export function CustomerJob({ booking, vehicle, service, past, updates, onDetail
   )
 }
 
-export function JobDetails({ booking, vehicle, service, updates, onDismiss }) {
+export function JobDetails({ booking, vehicle, service, updates, open, onDismiss }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
+    if (!open) return undefined
     const dialog = ref.current
     dialog.showModal()
     return () => dialog.close()
-  }, [])
+  }, [open])
 
   return (
     <dialog ref={ref} className="job-details" aria-labelledby="job-details-title"
