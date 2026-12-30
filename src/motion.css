@@ -66,6 +66,13 @@ dialog:not([open]) { pointer-events:none }
   .reserve-choices input:checked::after { animation:tick .24s var(--ease) backwards }
   .reserve-custom .text-link, .reserve-estimate small { animation:fade-in .24s backwards }
 
+  .booking-ticket dd { animation:ticket-in .32s var(--ease) backwards }
+  .booking-calendar [aria-pressed=true], .booking-times label:has(:checked) { animation:reserve-check .24s var(--ease) }
+  .booking-calendar-bar strong span { animation:fade-in .26s backwards }
+  .booking-calendar tbody { animation:month-next .28s var(--ease) backwards }
+  .booking-calendar tbody[data-direction="-1"] { animation-name:month-back }
+  .booking-times label:not(:has(:disabled)):hover { transform:translateY(-2px) }
+
   /* Entrance */
   .eyebrow::before { animation:slashes .5s .08s var(--ease) backwards }
   .reveal:not(.is-visible) .eyebrow::before { animation:none }
@@ -119,6 +126,9 @@ dialog:not([open]) { pointer-events:none }
 @keyframes swap-out { to { opacity:0 } }
 @keyframes swap-in { from { opacity:0 } }
 @keyframes fade-in { from { opacity:0 } }
+@keyframes ticket-in { from { clip-path:inset(0 100% 0 0); transform:translateX(-6px) } to { clip-path:inset(0) } }
+@keyframes month-next { from { opacity:.1; transform:translateX(14px) } }
+@keyframes month-back { from { opacity:.1; transform:translateX(-14px) } }
 @keyframes settle { from { opacity:.15; transform:translateY(10px) } }
 @keyframes badge-in { from { opacity:.2; transform:scale(.88) } }
 @keyframes grow { from { transform:scaleX(0) } }

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { guestRequest } from '../src/lib/guestBooking.js'
 import { calculate, readQuote, quoteParams, services, vehicleSizes, conditions } from '../src/lib/calculator.js'
-import { planSummary, presets, readReservation, reservationParams } from '../src/lib/reservation.js'
+import { accountRequest } from '../src/lib/accountBooking.js'
+import { bookingMethods, frequenciesFor, noteLimit, partnershipSummary, planSummary, presets, readReservation, reservationParams } from '../src/lib/reservation.js'
 
 test('all services use the same size and condition prices in the calculator and reservations', () => {
   const prices = {
@@ -108,5 +109,40 @@ test('package prices match the sum of their items and stay consistent across boo
     assert.equal(phone.total, plan.total)
     const all = readReservation(reservationParams({ ...plan, indices: plan.choices.map((_, i) => i) }))
     assert.ok(planSummary(all).length + 1 + 700 <= 1200)
+  }
+})
+
+test('long-term and company requests keep their frequency in the link and personal data out of it', () => {
+  const care = readReservation(new URLSearchParams('zpusob=dlouhodobe&cetnost=ctvrtleti'))
+  assert.equal(care.frequency, 'ctvrtleti')
+  assert.equal(readReservation(reservationParams(care)).frequency, 'ctvrtleti')
+  assert.equal(partnershipSummary(care, {}), 'Dlouhodobá péče · 1× za 3 měsíce')
+  // One-off visits belong to companies only, and unknown values fall back.
+  assert.equal(readReservation(new URLSearchParams('zpusob=dlouhodobe&cetnost=jednou')).frequency, 'mesic')
+  assert.equal(readReservation(new URLSearchParams('zpusob=firma&cetnost=x')).frequency, 'jednou')
+  assert.equal(readReservation(reservationParams({ ...care, method: 'web' })).frequency, null)
+  assert.ok(!reservationParams({ ...care, method: 'web' }).has('cetnost'))
+  assert.equal(readReservation(new URLSearchParams('zpusob=neznamy')).method, null)
+
+  const company = readReservation(new URLSearchParams('zpusob=firma&cetnost=mesic'))
+  const fields = { company: ' Test s.r.o. ', companyId: '12345678', fleet: '05' }
+  assert.equal(partnershipSummary(company, fields), 'Firemní spolupráce · 1× za měsíc · Test s.r.o. · IČO 12345678 · počet vozů 5')
+  assert.equal(partnershipSummary(company, { ...fields, companyId: '' }), 'Firemní spolupráce · 1× za měsíc · Test s.r.o. · počet vozů 5')
+})
+
+test('the longest request of every kind fits the database note limit', () => {
+  for (const { id: method } of bookingMethods) for (const service of services) {
+    for (const cetnost of [null, ...frequenciesFor(method).map(item => item.id)]) {
+      const params = new URLSearchParams({ sluzba: service.id, balicek: 'vip', vuz: 'van', stav: 'heavy', zpusob: method })
+      if (cetnost) params.set('cetnost', cetnost)
+      const plan = readReservation(params)
+      const fields = {
+        name: 'Test', phone: '1'.repeat(30), email: '', vehicle: '', date: '2031-07-14', time: '10:30', vehicleId: 'car',
+        company: 'x'.repeat(100), companyId: '12345678', fleet: '999', note: 'x'.repeat(noteLimit(plan)),
+      }
+      const account = { vehicles: [{ id: 'car' }], services: [{ id: 'service', name: service.title }] }
+      assert.ok(guestRequest(plan, fields).p_note.length <= 1200)
+      assert.ok(accountRequest(plan, fields, account).p_customer_note.length <= 1200)
+    }
   }
 })

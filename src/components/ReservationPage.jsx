@@ -5,7 +5,7 @@ import BookingForm from './BookingForm'
 import { RollingNumber } from './Motion'
 import { animateChange } from '../lib/navigation'
 import { quoteParams, services, vehicleSizes, conditions } from '../lib/calculator'
-import { extraCost, formatPrice, presets, readReservation, reservationParams } from '../lib/reservation'
+import { bookingMethods, estimateLabel, extraCost, formatPrice, presets, readReservation, reservationParams } from '../lib/reservation'
 import '../reservation.css'
 
 const AccountBookingForm = lazy(() => import('./AccountBookingForm'))
@@ -14,15 +14,10 @@ function currentPlan() {
   return readReservation(new URLSearchParams(location.search))
 }
 
-const methods = [
-  { id: 'web', label: 'Přes web', description: 'Vyberte péči a navrhněte termín.' },
-  { id: 'telefon', label: 'Po telefonu', description: 'Ukázka telefonické domluvy.' },
-]
-
 function BookingMethods({ method, update, busy }) {
   return (
     <div className="reserve-methods" role="group" aria-label="Způsob rezervace">
-      {methods.map(({ id, label, description }) => (
+      {bookingMethods.map(({ id, label, description }) => (
         <button key={id} type="button" disabled={busy} aria-pressed={method === id}
           aria-controls="reserve-content" onClick={() => update({ method: id })}>
           <span>
@@ -68,7 +63,7 @@ function Quote({ plan, update, busy }) {
         ))}
       </div>
       <div className="reserve-estimate" aria-live={plan.method === 'telefon' ? 'polite' : 'off'}>
-        <span>Odhad celkem</span>
+        <span>{estimateLabel(plan)}</span>
         <strong><RollingNumber value={plan.total} format={formatPrice} /></strong>
         {plan.method === 'telefon' && plan.extras > 0 && <small>z toho doplňky {formatPrice(plan.extras)}</small>}
       </div>
@@ -97,7 +92,7 @@ function CareEstimate({ plan }) {
         <dd>+<RollingNumber value={plan.extras} format={formatPrice} /></dd>
       </div>
       <div>
-        <dt>Odhad celkem</dt>
+        <dt>{estimateLabel(plan)}</dt>
         <dd><RollingNumber value={plan.total} format={formatPrice} /></dd>
       </div>
     </dl>
@@ -158,7 +153,7 @@ function WebBooking({ plan, update, busy, onBusy, onSent, fromAccount }) {
         <p className="reserve-pricing-note">Všechny ceny jsou pouze ilustrativní.</p>
       </section>
       <Suspense fallback={<p role="status">Načítám rezervaci…</p>}>
-        <Form plan={plan} busy={busy} onBusy={onBusy} onSent={onSent} />
+        <Form plan={plan} update={update} busy={busy} onBusy={onBusy} onSent={onSent} />
       </Suspense>
       <ContactDetails />
     </div>
@@ -248,8 +243,9 @@ export default function ReservationPage() {
               <div>
                 <span className="reserve-sent-mark" aria-hidden="true" />
                 <h2>Ukázka uložena<span>.</span></h2>
+                {plan.frequency && <p>{bookingMethods.find(item => item.id === method).label}</p>}
                 <p>{plan.service.name} · {sent.date.split('-').reverse().join('. ')} v {sent.time}</p>
-                <p>Odhad celkem {formatPrice(plan.total)}</p>
+                <p>{estimateLabel(plan)} {formatPrice(plan.total)}</p>
                 <p>Testovací žádost nevytváří skutečnou rezervaci.</p>
                 {fromAccount ? <a className="text-link" href="/ucet#zakazky">Moje zakázky</a> :
                   <a className="text-link" href="/">Zpět na úvod</a>}
@@ -258,7 +254,7 @@ export default function ReservationPage() {
             </section>
           ) : <>
             <Quote plan={plan} update={update} busy={busy} />
-            <div hidden={method !== 'web'}>
+            <div hidden={method === 'telefon'}>
               <WebBooking fromAccount={fromAccount} plan={plan} update={update} busy={busy} onBusy={setBusy}
                 onSent={result => {
                   animateChange('swap', () => setSent(result),

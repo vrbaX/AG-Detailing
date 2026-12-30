@@ -14,11 +14,15 @@ const dayFormat = new Intl.DateTimeFormat('cs-CZ', {
   timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
 })
 
+const shortDayFormat = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'long' })
+
 const parseKey = (key) => new Date(key + 'T12:00:00Z')
 const keyOf = (date) => date.toISOString().slice(0, 10)
 export const shopDay = (instant = new Date()) => shopDate.format(instant)
 export const dayLabel = (key) => dayFormat.format(parseKey(key))
 export const monthLabel = (key) => monthFormat.format(parseKey(key))
+export const shortDayLabel = (key) => shortDayFormat.format(parseKey(key))
+export const shortDate = (key) => `${Number(key.slice(8))}. ${Number(key.slice(5, 7))}.`
 export const weekday = (key) => (parseKey(key).getUTCDay() + 6) % 7
 
 export function shiftDay(key, amount) {
@@ -33,6 +37,18 @@ export function shiftMonth(key, amount) {
   targetEnd.setUTCMonth(day.getUTCMonth() + amount + 1, 0)
   day.setUTCMonth(day.getUTCMonth() + amount, Math.min(day.getUTCDate(), targetEnd.getUTCDate()))
   return keyOf(day)
+}
+
+// Six full weeks, so the calendar keeps its height in every month.
+export function calendarDays(first) {
+  const start = shiftDay(first, -weekday(first))
+  return Array.from({ length: 42 }, (_, index) => shiftDay(start, index))
+}
+
+// Count from the first visit, so 31 January continues with 28 February and 31 March.
+export function nextVisits(day, months, count = 3) {
+  if (!day || !months) return []
+  return Array.from({ length: count }, (_, index) => shiftMonth(day, months * (index + 1)))
 }
 
 export function monthWeeks(first, until) {

@@ -30,17 +30,17 @@
 }
 .reserve-body { padding-block:24px 64px }
 .reserve-methods {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px;
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px;
   animation:rise .42s var(--ease) backwards;
 }
 .reserve-methods button {
-  min-height:100px; display:flex; align-items:center; justify-content:center;
-  gap:18px; padding:16px var(--reserve-padding); text-align:left;
+  min-height:100px; display:flex; align-items:center; 
+  gap:14px; padding:16px 18px; text-align:left;
   border:1px solid #ffffff66; border-radius:var(--radius-surface);
   --method-fill:var(--panel); background:var(--method-fill); color:var(--pearl);
 }
 .reserve-methods strong {
-  display:block; font:400 clamp(24px,2.1vw,32px)/1.3 var(--display);
+  display:block; font:400 clamp(21px,1.75vw,25px)/1.3 var(--display);
   text-transform:uppercase; letter-spacing:.025em;
 }
 .reserve-methods span span { display:block; margin-top:4px; font-size:14px; color:#d5d5d3 }
@@ -64,10 +64,10 @@
   from { transform:scale(.7) }
   60% { transform:scale(1.14) }
 }
-.reserve-content[data-method=web] :is(.reserve-quote,.reserve-form,.reserve-options),
+.reserve-content[data-method] :is(.reserve-quote,.reserve-form,.reserve-options),
 .reserve-content .reserve-phone { animation-name:reserve-pop; transform-origin:top }
-.reserve-content[data-method=web] .reserve-quote { animation-delay:0s }
-.reserve-content[data-method=web] .reserve-options { animation-delay:.04s }
+.reserve-content[data-method] .reserve-quote { animation-delay:0s }
+.reserve-content[data-method] .reserve-options { animation-delay:.04s }
 .reserve-quote, .reserve-options, .reserve-form, .reserve-phone {
   min-width:0; border-radius:var(--radius-surface); border:1px solid var(--line);
   padding:var(--reserve-padding); background:var(--carbon-2); animation:rise .45s var(--ease) backwards;
@@ -167,25 +167,103 @@
 .reserve-form-heading, .reserve-form-footer {
   margin-inline:calc(-1 * var(--reserve-padding)); padding:var(--reserve-padding);
 }
-.reserve-form-heading {
-  background:var(--carbon);
-  border-bottom:1px solid var(--line); padding-block:clamp(24px,6cqi,32px);
-}
+.reserve-form-heading { background:var(--carbon); border-bottom:1px solid var(--line) }
 .reserve-form-heading h2 {
-  margin:9px 0 0; font-size:clamp(25px,7.2cqi,36px); animation:headline .46s .08s var(--ease) backwards;
+  margin:0; font-size:clamp(25px,7.2cqi,36px); animation:headline .46s .08s var(--ease) backwards;
 }
-.reserve-form-heading + p { margin:20px 0; color:#c2c6c8; text-wrap:pretty }
-.reserve-form fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 14px }
+/* The appointment fills in here as the visitor picks a day and time. */
+.booking-ticket {
+  display:grid; grid-template-columns:1.5fr 1fr; margin-top:16px;
+  border:1px solid #ffffff47; border-radius:4px; background:var(--carbon-2);
+}
+.booking-ticket > div { min-width:0; padding:11px 14px 9px }
+.booking-ticket > div + div { border-left:1px dashed #ffffff47 }
+.booking-ticket dt { font-size:12px; font-weight:650; color:#c2c6c8 }
+.booking-ticket dd {
+  display:flex; align-items:center; min-height:38px; margin-top:2px; white-space:nowrap;
+  font:400 clamp(19px,5.6cqi,27px)/1.35 var(--display); letter-spacing:.02em; text-transform:uppercase;
+}
+.booking-ticket dd[data-empty] { font:550 14px/1.35 'Manrope Variable',sans-serif; letter-spacing:0; text-transform:none; color:var(--muted) }
+.booking-part { min-width:0; padding-block:20px; border-top:1px solid var(--line) }
+.booking-part legend:not(.sr-only) { float:left; width:100%; margin-bottom:12px; font-size:16px; font-weight:800 }
+.booking-part legend + * { clear:both }
+.reserve-form > .booking-part { animation:rise .42s .1s var(--ease) backwards }
+.reserve-form-heading + .booking-part, .reserve-form-heading + .fold .booking-part { border-top:0 }
+.reserve-form .booking-hint { margin-top:12px; font-size:13px; line-height:1.55; color:#c2c6c8; text-wrap:pretty }
+
+.booking-calendar-bar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:6px }
+.booking-calendar-bar strong { font:400 21px/1.4 var(--display); letter-spacing:.02em }
+.booking-calendar-bar strong span { display:inline-block }
+.booking-calendar-bar strong span::first-letter { text-transform:uppercase }
+.booking-calendar-bar div { display:flex; gap:6px }
+.booking-calendar-bar button {
+  min-width:56px; min-height:44px; padding-inline:12px; border:1px solid var(--line); border-radius:4px;
+  font-size:13px; font-weight:750;
+}
+.booking-calendar-bar button:enabled:hover { border-color:#ffffff90 }
+.booking-calendar-bar button:disabled { color:#7d8184; cursor:not-allowed }
+.booking-part .fold [role=alert] { margin:12px 0 0 }
+.booking-calendar table { width:100%; table-layout:fixed; border-collapse:collapse }
+.booking-calendar th { height:32px; font-size:12px; font-weight:750; color:#c2c6c8 }
+.booking-calendar td { padding:1px }
+.booking-calendar td button {
+  position:relative; display:grid; place-items:center; width:100%; height:44px; border-radius:4px;
+  border:1px solid transparent; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums;
+}
+.booking-calendar td button:enabled:hover { border-color:#ffffff75; background:var(--carbon) }
+.booking-calendar td button:focus-visible { outline-offset:1px; z-index:1 }
+.booking-calendar [data-outside] { color:#c2c6c8; font-weight:500 }
+.booking-calendar td button:disabled { color:#64696d; font-weight:500; cursor:not-allowed }
+.booking-calendar [aria-current=date]::after {
+  content:''; position:absolute; bottom:6px; width:14px; height:3px; transform:skew(-22deg); background:currentColor;
+}
+.booking-calendar [data-repeat] { border:1px dashed #ffffff90 }
+.booking-calendar td button[aria-pressed=true], .booking-calendar td button[aria-pressed=true]:hover {
+  background:var(--rosso); border-color:var(--rosso); color:white; font-weight:800;
+}
+
+.booking-times { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px }
+.reserve-form .booking-times label {
+  position:relative; display:grid; place-items:center; min-height:46px; cursor:pointer;
+  border:1px solid var(--line); border-radius:4px; background:var(--carbon);
+  font-size:15px; font-weight:700; font-variant-numeric:tabular-nums;
+  transition:background-color .2s, border-color .2s, color .2s, transform .2s var(--ease);
+}
+.reserve-form .booking-times input { position:absolute; inset:0; min-height:0; width:100%; height:100%; margin:0; opacity:0; cursor:inherit }
+.booking-times label:hover { border-color:#ffffff90 }
+.reserve-form .booking-times label:has(:checked) { background:var(--rosso); border-color:var(--rosso); color:white }
+.reserve-form .booking-times label:has(:disabled) { background:none; color:#64696d; cursor:not-allowed; border-color:#f0eee814 }
+.booking-times label:has(:focus-visible), .booking-frequency label:has(:focus-visible) { outline:2px solid var(--pearl); outline-offset:2px }
+.reserve-form .booking-other { padding-top:14px }
+
+.booking-frequency { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.reserve-form .booking-frequency label {
+  position:relative; display:flex; align-items:center; gap:10px; min-height:48px; padding:8px 12px; cursor:pointer;
+  border:1px solid var(--line); border-radius:4px; background:var(--carbon); color:#c2c6c8; font-size:14px;
+  transition:background-color .2s, border-color .2s, color .2s;
+}
+.booking-frequency label:first-child:nth-last-child(odd) { grid-column:1/-1 }
+.reserve-form .booking-frequency input {
+  appearance:none; flex:none; width:18px; height:18px; min-height:0; padding:0; border-radius:50%;
+  border:1px solid #ffffff63; background:none; outline:none; cursor:inherit;
+}
+.reserve-form .booking-frequency input:checked { background:var(--pearl); border:5px solid var(--rosso); animation:reserve-check .24s var(--ease) }
+.booking-frequency label:hover { border-color:#ffffff90 }
+.reserve-form .booking-frequency label:has(:checked) { background:var(--carbon-2); color:var(--pearl); border-color:#ffffff75 }
+
+.booking-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 14px }
+.booking-fields label { align-content:start }
+.booking-fields label small { margin-left:4px; font-size:12px; font-weight:550; color:#b8bbbe }
+.booking-fields input[type=number] { appearance:textfield }
+.booking-fields input::-webkit-inner-spin-button { display:none }
+.booking-fields .demo-notice { grid-column:1/-1 }
 .reserve-form label { display:grid; gap:7px; min-width:0; font-size:13px; font-weight:750 }
-.reserve-form fieldset > label { animation:rise .42s .1s var(--ease) backwards }
-.reserve-form fieldset > label:nth-child(n+3) { animation-delay:.16s }
 .reserve-form :is(input,textarea,select) { min-height:50px; padding:12px; font-size:16px; font-weight:550 }
 .reserve-form :is(input,textarea)::placeholder { color:var(--muted); font-weight:450 }
 .reserve-form :is(input,textarea,select):focus {
   outline:2px solid var(--pearl); outline-offset:2px; background:var(--carbon-2); border-color:var(--rosso);
 }
 .reserve-retry { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px }
-.reserve-form .reserve-account-fields { margin-bottom:20px }
 .reserve-form textarea { resize:vertical }
 .reserve-wide { grid-column:1/-1 }
 .reserve-form details { border-top:1px solid var(--line) }
@@ -220,18 +298,19 @@
 .reserve-form-total small { grid-column:1/-1; color:#c2c6c8; font-size:13px }
 .reserve-form .button-primary { width:100%; margin-top:18px }
 @container (min-width:560px) {
-  .reserve-form-footer { display:flex; align-items:center; gap:32px }
+  .reserve-form-send { display:flex; align-items:center; gap:32px }
   .reserve-form-total { flex:1 }
   .reserve-form .button-primary { width:40%; margin-top:0 }
+  .booking-frequency { grid-template-columns:repeat(4,minmax(0,1fr)) }
 }
 @container (max-width:345px) {
-  .reserve-form fieldset { gap:14px 10px }
-  .reserve-form fieldset:not(.reserve-account-fields) > label:nth-child(n+3) { grid-column:1/-1 }
-  .reserve-form :is([type=date],[type=time]) { padding-inline:7px }
+  .booking-fields { grid-template-columns:minmax(0,1fr) }
   .reserve-form summary { font-size:13px; gap:6px }
-}
-@container (max-width:314px) {
-  .reserve-form fieldset { grid-template-columns:minmax(0,1fr) }
+  .reserve-form .booking-frequency label { padding-inline:9px; gap:8px; font-size:13px }
+  .reserve-form .booking-times label { font-size:13px }
+  .booking-times { gap:5px }
+  .booking-ticket > div { padding-inline:10px }
+  .booking-ticket dd[data-empty] { font-size:13px }
 }
 .reserve-form .button-primary:disabled { background:#43474a; color:var(--pearl); transform:none; cursor:not-allowed }
 
@@ -252,9 +331,15 @@
 @media (min-width:1081px) and (min-height:720px) {
   .reserve-hero .wrap { padding-block:clamp(24px,3.2vh,48px) }
 }
+/* A single list of work keeps this column about as tall as the booking form. */
+@media (min-width:1081px) {
+  .reserve-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+  .reserve-choices { grid-template-columns:minmax(0,1fr) }
+}
 @media (max-width:1080px) {
   .reserve-page .wrap { width:calc(100% - 48px) }
-  .reserve-methods button { gap:12px; padding-inline:18px }
+  .reserve-methods { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .reserve-methods button { min-height:84px; gap:12px }
   .reserve-methods span span { font-size:13px }
   .reserve-grid, .reserve-phone { grid-template-columns:minmax(0,1fr) }
   .reserve-quote .reserve-jump { grid-column:1/-1; display:flex; min-height:44px; margin:8px 0 -12px }
@@ -294,7 +379,7 @@
   .reserve-page header .brand svg { width:60px }
 }
 @media (max-width:560px) {
-  .reserve-methods button { min-height:72px; justify-content:center; gap:8px; padding:12px 4px }
+  .reserve-methods button { min-height:68px; gap:9px; padding:10px }
   .reserve-presets { grid-template-columns:1fr 1.2fr 1fr; gap:6px; margin-top:16px }
   .reserve-presets button { padding:11px 2px; text-align:center }
   .reserve-presets strong { font-size:14px }
@@ -326,6 +411,6 @@
   .reserve-hero .wrap { padding-block:16px }
   .reserve-hero h1 { font-size:38px; margin:6px 0 12px }
 }
-.reserve-form .demo-notice { margin:18px 0 }
+.reserve-form .demo-notice { margin:0 }
 .reserve-form .demo-notice details { margin-top:10px }
 .reserve-form .demo-notice summary { display:block; min-height:44px; padding:10px 0 }

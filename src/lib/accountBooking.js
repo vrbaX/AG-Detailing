@@ -1,5 +1,5 @@
 import { services } from './calculator.js'
-import { planSummary } from './reservation.js'
+import { partnershipSummary, planSummary } from './reservation.js'
 
 export function reservationLink(serviceName) {
   const params = new URLSearchParams({ ucet: '1', zpusob: 'web' })
@@ -18,6 +18,6 @@ export function accountRequest(plan, fields, account) {
     p_service_id: service.id,
     // PostgreSQL resolves the named zone for the requested day, including summer time.
     p_start_at: `${fields.date} ${fields.time} Europe/Prague`,
-    p_customer_note: [planSummary(plan), 'Telefon ' + fields.phone.trim(), fields.note.trim()].filter(Boolean).join('\n'),
+    p_customer_note: [partnershipSummary(plan, fields), planSummary(plan), 'Telefon ' + fields.phone.trim(), fields.note.trim()].filter(Boolean).join('\n'),
   }
 }

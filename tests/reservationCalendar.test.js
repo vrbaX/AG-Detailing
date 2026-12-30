@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { dayLabel, displayTime, groupCalendarRows, monthWeeks, shiftDay, shiftMonth, shopDay } from '../src/lib/reservationCalendar.js'
+import { calendarDays, dayLabel, displayTime, groupCalendarRows, monthWeeks, nextVisits, shiftDay, shiftMonth, shopDay } from '../src/lib/reservationCalendar.js'
 
 test('ranges are Monday-first, real and exclusive across years and leap days', () => {
   const leap = monthWeeks('2024-02-01', '2024-03-01')
@@ -31,4 +31,17 @@ test('overnights carry into a new month, including DST; a midnight end is exclus
   assert.deepEqual([...result.keys()].sort(), ['2026-03-01', '2026-03-28', '2026-03-29'])
   assert.deepEqual(result.get('2026-03-01'), [overnight, endsAtMidnight])
   assert.deepEqual(result.get('2026-03-29'), [transition])
+})
+
+test('the booking calendar always shows six Monday-first weeks and repeats keep the original day', () => {
+  for (const first of ['2026-02-01', '2027-02-01', '2027-08-01']) {
+    const days = calendarDays(first)
+    assert.equal(days.length, 42)
+    assert.equal(new Date(days[0]).getUTCDay(), 1)
+    assert.ok(days.indexOf(first) >= 0 && days.indexOf(first) < 7)
+    assert.ok(days.includes(shiftDay(shiftMonth(first, 1), -1)))
+  }
+  assert.deepEqual(nextVisits('2027-01-31', 1), ['2027-02-28', '2027-03-31', '2027-04-30'])
+  assert.deepEqual(nextVisits('2027-01-31', 0), [])
+  assert.deepEqual(nextVisits('', 1), [])
 })

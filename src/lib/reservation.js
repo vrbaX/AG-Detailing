@@ -7,6 +7,39 @@ export const presets = [
   { id: 'vip', name: 'VIP', count: 14 },
 ]
 
+export const bookingMethods = [
+  { id: 'web', label: 'Přes web', description: 'Vyberte péči a navrhněte termín.' },
+  { id: 'telefon', label: 'Po telefonu', description: 'Ukázka telefonické domluvy.' },
+  { id: 'dlouhodobe', label: 'Dlouhodobá péče', description: 'Pravidelné návštěvy vozu.' },
+  { id: 'firma', label: 'Firemní spolupráce', description: 'Péče o firemní vozy.' },
+]
+
+export const frequencies = [
+  { id: 'jednou', label: 'Jednorázově', months: 0 },
+  { id: 'mesic', label: '1× za měsíc', months: 1 },
+  { id: 'dva-mesice', label: '1× za 2 měsíce', months: 2 },
+  { id: 'ctvrtleti', label: '1× za 3 měsíce', months: 3 },
+  { id: 'pololeti', label: '1× za půl roku', months: 6 },
+]
+
+// Suggested arrival times. Visitors can still enter any other time.
+export const timeSlots = Array.from({ length: 9 }, (_, index) => String(index + 8).padStart(2, '0') + ':00')
+
+export function frequenciesFor(method) {
+  if (method === 'firma') return frequencies
+  return method === 'dlouhodobe' ? frequencies.filter(item => item.months) : []
+}
+
+export function estimateLabel({ method }) {
+  if (method === 'dlouhodobe') return 'Odhad za návštěvu'
+  return method === 'firma' ? 'Odhad za vůz' : 'Odhad celkem'
+}
+
+// The database accepts notes up to 1200 characters, including the summary lines.
+export function noteLimit({ method }) {
+  return method === 'dlouhodobe' || method === 'firma' ? 450 : 700
+}
+
 // Saved volby URLs use array indices. Append new choices without reordering old ones.
 const options = {
   interior: [
@@ -93,10 +126,12 @@ export function readReservation(params) {
   const indices = choices.map((_, index) => index).filter(index => selected.includes(String(index)))
   const custom = indices.length !== preset.count || indices.some((value, index) => value !== index)
   const extras = extraCost(indices.map(index => choices[index]))
-  const method = params.get('zpusob')
+  const method = bookingMethods.find(item => item.id === params.get('zpusob'))?.id || null
+  const available = frequenciesFor(method)
+  const frequency = available.find(item => item.id === params.get('cetnost')) || available[0]
   return {
     ...quote, choices, preset, indices, custom, extras, total: quote.estimate + extras,
-    method: ['telefon', 'web'].includes(method) ? method : null,
+    method, frequency: frequency?.id || null,
   }
 }
 
@@ -105,6 +140,7 @@ export function reservationParams(plan) {
   params.set('balicek', plan.preset.id)
   params.set('volby', plan.indices.join(','))
   if (plan.method) params.set('zpusob', plan.method)
+  if (frequenciesFor(plan.method).some(item => item.id === plan.frequency)) params.set('cetnost', plan.frequency)
   return params
 }
 
@@ -117,4 +153,19 @@ export function planSummary(plan) {
     plan.preset.name + (plan.custom ? ' (upraveno)' : ''),
     plan.indices.map(index => plan.choices[index].name).join(', '),
   ].join(' · ')
+}
+
+// First line of the note, so staff see the kind of cooperation right away.
+export function partnershipSummary(plan, fields) {
+  const frequency = frequenciesFor(plan.method).find(item => item.id === plan.frequency)
+  if (!frequency) return ''
+  return [
+    bookingMethods.find(item => item.id === plan.method).label,
+    frequency.label,
+    ...(plan.method === 'firma' ? [
+      fields.company.trim(),
+      fields.companyId?.trim() && 'IČO ' + fields.companyId.trim(),
+      'počet vozů ' + Number(fields.fleet),
+    ] : []),
+  ].filter(Boolean).join(' · ')
 }
