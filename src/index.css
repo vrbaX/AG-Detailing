@@ -1,7 +1,5 @@
 @import "tailwindcss";
-@import "@fontsource/anton/latin.css";
-@import "@fontsource/anton/latin-ext.css";
-@import "@fontsource-variable/manrope";
+@import "./fonts.css";
 
 
 :root {
@@ -13,7 +11,7 @@
   --rosso:#d40000;
   --line:#f0eee82b;
   --radius-surface:5px;
-  --display:Anton, Impact, sans-serif;
+  --display:Anton, sans-serif;
   --ease:cubic-bezier(.2,.72,.24,1);
   --motion-close:.3s; /* closeTime in src/lib/motion.js */
   --weave:url(/images/carbon.svg);
