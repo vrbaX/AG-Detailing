@@ -1,4 +1,5 @@
 import { readQuote, quoteParams } from './calculator.js'
+import { readInquiry, writeInquiry } from './companyInquiry.js'
 
 // The calculator supplies the base estimate. Extras are illustrative flat fees in Kč.
 export const presets = [
@@ -11,7 +12,7 @@ export const bookingMethods = [
   { id: 'web', label: 'Přes web', description: 'Sestavte si péči a navrhněte termín.' },
   { id: 'telefon', label: 'Po telefonu', description: 'Spočítejte si odhad a domluvte se po telefonu.' },
   { id: 'dlouhodobe', label: 'Dlouhodobá péče', description: 'Zvolte, jak často se má vůz vracet, a vyberte první termín.' },
-  { id: 'firma', label: 'Firemní spolupráce', description: 'Vyberte službu, první termín a nechte nám kontakt. Rozsah a cenu domluvíme podle vašich vozů.' },
+  { id: 'firma', label: 'Firemní spolupráce', description: 'Péče o firemní vozy podle jedné dohody. Napište, co potřebujete, a připravíme vám nabídku.' },
 ]
 
 export const frequencies = [
@@ -26,11 +27,6 @@ export const timeSlots = Array.from({ length: 9 }, (_, index) => String(index + 
 
 export function frequenciesFor(method) {
   return method === 'dlouhodobe' ? frequencies : []
-}
-
-// Companies agree on scope and price in person, so their form skips the calculator.
-export function hasEstimate({ method }) {
-  return method !== 'firma'
 }
 
 export function estimateLabel({ method }) {
@@ -137,7 +133,7 @@ export function readReservation(params) {
   const frequency = available.find(item => item.id === params.get('cetnost')) || available[0]
   return {
     ...quote, choices, preset, indices, custom, extras, total: quote.estimate + extras,
-    method, frequency: frequency?.id || null,
+    method, frequency: frequency?.id || null, inquiry: readInquiry(params),
   }
 }
 
@@ -147,11 +143,11 @@ export function reservationParams(plan) {
   params.set('volby', plan.indices.join(','))
   if (plan.method) params.set('zpusob', plan.method)
   if (frequenciesFor(plan.method).some(item => item.id === plan.frequency)) params.set('cetnost', plan.frequency)
+  if (plan.method === 'firma') writeInquiry(params, plan.inquiry)
   return params
 }
 
 export function planSummary(plan) {
-  if (!hasEstimate(plan)) return ''
   return [
     plan.service.name,
     plan.vehicle.label,
@@ -162,10 +158,8 @@ export function planSummary(plan) {
   ].join(' · ')
 }
 
-// First line of the note, so staff see the kind of cooperation right away.
-export function partnershipSummary(plan, fields) {
-  const { label } = bookingMethods.find(item => item.id === plan.method) || {}
-  if (plan.method === 'firma') return label + ' · ' + fields.company.trim()
+// First line of the note, so staff see the long-term care right away.
+export function partnershipSummary(plan) {
   const frequency = frequenciesFor(plan.method).find(item => item.id === plan.frequency)
-  return frequency ? label + ' · ' + frequency.label : ''
+  return frequency ? bookingMethods.find(item => item.id === plan.method).label + ' · ' + frequency.label : ''
 }

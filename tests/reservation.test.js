@@ -112,22 +112,15 @@ test('package prices match the sum of their items and stay consistent across boo
   }
 })
 
-test('long-term and company requests keep their frequency in the link and personal data out of it', () => {
+test('long-term requests keep their frequency in the link', () => {
   const care = readReservation(new URLSearchParams('zpusob=dlouhodobe&cetnost=ctvrtleti'))
   assert.equal(care.frequency, 'ctvrtleti')
   assert.equal(readReservation(reservationParams(care)).frequency, 'ctvrtleti')
-  assert.equal(partnershipSummary(care, {}), 'Dlouhodobá péče · 1× za 3 měsíce')
+  assert.equal(partnershipSummary(care), 'Dlouhodobá péče · 1× za 3 měsíce')
   assert.equal(readReservation(new URLSearchParams('zpusob=dlouhodobe&cetnost=x')).frequency, 'mesic')
   assert.equal(readReservation(reservationParams({ ...care, method: 'web' })).frequency, null)
   assert.ok(!reservationParams({ ...care, method: 'web' }).has('cetnost'))
   assert.equal(readReservation(new URLSearchParams('zpusob=neznamy')).method, null)
-
-  // Companies skip the calculator. Its choices stay in the link, but not in the request.
-  const company = readReservation(new URLSearchParams('zpusob=firma&cetnost=mesic&volby='))
-  assert.equal(company.frequency, null)
-  assert.equal(guestRequest(company, {
-    name: 'Test', phone: '000 000 000', email: '', note: ' Pět dodávek ', company: ' Test s.r.o. ', date: '2031-07-14', time: '10:30',
-  }).p_note, 'Firemní spolupráce · Test s.r.o.\nPět dodávek')
 })
 
 test('the longest request of every kind fits the database note limit', () => {
@@ -138,7 +131,7 @@ test('the longest request of every kind fits the database note limit', () => {
       const plan = readReservation(params)
       const fields = {
         name: 'Test', phone: '1'.repeat(30), email: '', vehicle: '', date: '2031-07-14', time: '10:30', vehicleId: 'car',
-        company: 'x'.repeat(100), note: 'x'.repeat(noteLimit(plan)),
+        note: 'x'.repeat(noteLimit(plan)),
       }
       const account = { vehicles: [{ id: 'car' }], services: [{ id: 'service', name: service.title }] }
       assert.ok(guestRequest(plan, fields).p_note.length <= 1200)

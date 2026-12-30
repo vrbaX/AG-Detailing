@@ -2,9 +2,9 @@ import { useId, useRef, useState } from 'react'
 import BookingCalendar from './BookingCalendar'
 import DemoNotice from './DemoNotice'
 import { Appear, RollingNumber } from './Motion'
-import { estimateLabel, formatPrice, frequencies, frequenciesFor, hasEstimate, itemCount, noteLimit, timeSlots } from '../lib/reservation'
+import { estimateLabel, formatPrice, frequencies, frequenciesFor, itemCount, noteLimit, timeSlots } from '../lib/reservation'
 import { initialVehicle } from '../lib/accountBooking'
-import { guestRequest, submitGuestBooking } from '../lib/guestBooking'
+import { contactError, guestRequest, submitGuestBooking } from '../lib/guestBooking'
 import { displayTime, nextVisits, shopDay, shortDate, shortDayLabel } from '../lib/reservationCalendar'
 
 function openDetails(field) {
@@ -17,22 +17,21 @@ const showTime = time => time.replace(/^0/, '')
 // The job sheet repeats every choice in one place, next to the only submit button.
 function JobSheet({ plan, date, time, busy, error, byPhone, onSubmitClick }) {
   const frequency = frequencies.find(item => item.id === plan.frequency)
-  const priced = hasEstimate(plan)
-  const empty = priced && !plan.indices.length
+  const empty = !plan.indices.length
   return (
     <aside className="reserve-sheet" aria-label="Souhrn zakázky">
       <h2>Vaše zakázka<span>.</span></h2>
       <dl>
         <div><dt>Služba</dt><dd key={plan.service.id}>{plan.service.name}</dd></div>
-        {priced && <div><dt>Vůz</dt><dd key={plan.vehicle.id + plan.condition.id}>{plan.vehicle.label}, {plan.condition.label.toLowerCase()}</dd></div>}
-        {priced && <div><dt>Rozsah</dt><dd key={plan.preset.id + plan.indices.length}>{plan.custom ? 'Vlastní výběr' : plan.preset.name}, {itemCount(plan.indices.length)}</dd></div>}
+        <div><dt>Vůz</dt><dd key={plan.vehicle.id + plan.condition.id}>{plan.vehicle.label}, {plan.condition.label.toLowerCase()}</dd></div>
+        <div><dt>Rozsah</dt><dd key={plan.preset.id + plan.indices.length}>{plan.custom ? 'Vlastní výběr' : plan.preset.name}, {itemCount(plan.indices.length)}</dd></div>
         {frequency && <div><dt>Jak často</dt><dd key={frequency.id}>{frequency.label}</dd></div>}
       </dl>
       {!byPhone && <p className="reserve-sheet-date" aria-live="polite" data-empty={!date && !time || undefined}>
         <span key={date}>{date ? shortDayLabel(date) : time ? 'Vyberte den' : 'Den a čas zatím nevybrány'}</span>
         {(date || time) && <b key={time}>{time ? showTime(time) : 'Vyberte čas'}</b>}
       </p>}
-      {priced ? <div className="reserve-sheet-price">
+      <div className="reserve-sheet-price">
         <dl>
           <div><dt>Základ</dt><dd><RollingNumber value={plan.estimate} format={formatPrice} /></dd></div>
           <div><dt>Doplňky</dt><dd><RollingNumber value={plan.extras} format={formatPrice} /></dd></div>
@@ -40,9 +39,7 @@ function JobSheet({ plan, date, time, busy, error, byPhone, onSubmitClick }) {
         <p aria-live="polite"><span>{estimateLabel(plan)}</span>
           <strong><RollingNumber value={plan.total} format={formatPrice} /></strong></p>
         <small>Všechny ceny jsou ukázkové.</small>
-      </div> : <div className="reserve-sheet-price">
-        <p>Rozsah a cenu domluvíme podle vašich vozů.</p>
-      </div>}
+      </div>
       <Appear when={!byPhone && empty}><p role="status">Vyberte alespoň jednu položku péče.</p></Appear>
       <Appear when={error}><p role="alert">{error}</p></Appear>
       {!byPhone && <button className="button-primary" type="submit" disabled={busy || empty} onClick={onSubmitClick}>
@@ -122,7 +119,6 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
   const currentTime = displayTime(now, today)
   const time = slot === 'other' ? otherTime : slot
   const byPhone = plan.method === 'telefon'
-  const company = plan.method === 'firma'
   const repeated = plan.method === 'dlouhodobe'
   const months = repeated ? frequencies.find(item => item.id === plan.frequency).months : 0
   const visits = nextVisits(date, months)
@@ -157,16 +153,12 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
 
   async function submit(event) {
     event.preventDefault()
-    if (busy || byPhone || !date || !time || (hasEstimate(plan) && !plan.indices.length)) return
+    if (busy || byPhone || !date || !time || !plan.indices.length) return
     const fields = { ...Object.fromEntries(new FormData(event.currentTarget)), date, time, vehicleId }
-    const phone = fields.phone.replace(/[\s()-]/g, '')
-    if (!/^\+?\d{9,15}$/.test(phone)) {
-      setError('Zadejte telefon s 9 až 15 číslicemi, případně s předvolbou.')
-      return
-    }
-    if (fields.email?.trim() && !/^[^@\s]+@[^@\s]+[.][^@\s]+$/.test(fields.email.trim())) {
-      openDetails(event.currentTarget.elements.email)
-      setError('Zadejte platný e-mail nebo toto pole ponechte prázdné.')
+    const invalid = contactError(fields)
+    if (invalid) {
+      openDetails(event.currentTarget.elements[invalid.field])
+      setError(invalid.message)
       return
     }
     setError('')
@@ -189,7 +181,7 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
         <div className="reserve-steps" hidden={byPhone}>
           <fieldset className="reserve-part" id="termin" tabIndex={-1} disabled={busy}>
             <legend className="sr-only">Termín</legend>
-            <h2>{repeated || company ? 'První termín' : 'Termín'}<span>.</span></h2>
+            <h2>{repeated ? 'První termín' : 'Termín'}<span>.</span></h2>
             <Appear when={repeated}><Frequency plan={plan} update={update} visits={visits} /></Appear>
             <div className="booking-when">
               <div>
@@ -223,18 +215,11 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
           </fieldset>
           <fieldset className="reserve-part" id="kontakt" tabIndex={-1} disabled={busy}>
             <legend className="sr-only">Kontakt</legend>
-            <h2>{company ? 'Firma a kontakt' : 'Kontakt'}<span>.</span></h2>
+            <h2>Kontakt<span>.</span></h2>
             <DemoNotice />
-            <Appear when={company}>
-              <div className="booking-fields">
-                <label className="reserve-wide">Název firmy
-                  <input required name="company" autoComplete="off" placeholder="Testovací firma s.r.o." maxLength={100} pattern=".*\S.*" />
-                </label>
-              </div>
-            </Appear>
             {account && <CarPicker vehicles={account.vehicles} value={vehicleId} onChange={chooseVehicle} />}
             <div className="booking-fields">
-              {!account && <label>{company ? 'Kontaktní osoba' : 'Jméno a příjmení'}
+              {!account && <label>Jméno a příjmení
                 <input required name="name" autoComplete="off" placeholder="Testovací jméno" maxLength={100} pattern=".*\S.*" />
               </label>}
               <label className={account ? 'reserve-wide' : undefined}>Telefon
@@ -243,23 +228,22 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
               {account ? <label className="reserve-wide">Poznámka (volitelné)
                 <textarea name="note" rows="2" maxLength={noteLimit(plan)} />
               </label> : <details className="reserve-wide">
-                <summary><span>{company ? 'E-mail a zpráva' : 'E-mail, vůz a poznámka'}</span> <small>Volitelné</small></summary>
+                <summary><span>E-mail, vůz a poznámka</span> <small>Volitelné</small></summary>
                 <label>E-mail
                   <input name="email" type="email" onInvalid={event => openDetails(event.target)} autoComplete="off" placeholder="test@example.com" maxLength={254} />
                 </label>
-                {!company && <label>Značka a model vozu
+                <label>Značka a model vozu
                   <input name="vehicle" placeholder="Např. Škoda Octavia" maxLength={100} />
-                </label>}
-                <label>{company ? 'Zpráva' : 'Poznámka'}
-                  <textarea name="note" rows="2" placeholder={company ? 'Např. pět dodávek, čištění jednou měsíčně' : undefined} maxLength={noteLimit(plan)} />
+                </label>
+                <label>Poznámka
+                  <textarea name="note" rows="2" maxLength={noteLimit(plan)} />
                 </label>
               </details>}
             </div>
           </fieldset>
         </div>
         {!byPhone && <div className="reserve-bar">
-          {hasEstimate(plan) ? <p><span>{estimateLabel(plan)}</span><strong><RollingNumber value={plan.total} format={formatPrice} /></strong></p>
-            : <p><span>Cena podle domluvy</span></p>}
+          <p><span>{estimateLabel(plan)}</span><strong><RollingNumber value={plan.total} format={formatPrice} /></strong></p>
           <button type="button" className="button-primary" onClick={next}>{date && time ? 'Vyplnit kontakt' : 'Vybrat termín'}</button>
         </div>}
       </div>

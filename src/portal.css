@@ -782,3 +782,15 @@ body:has(.job-details[open]) { overflow:hidden }
   .reservation-calendar__day[aria-pressed="true"] { border-color:Highlight }
   .reservation-calendar__count { border:1px solid currentColor }
 }
+
+/* Company inquiries */
+.company-inquiries { display:grid; margin-top:8px }
+.company-inquiries article {
+  display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto; gap:12px 24px; align-items:start;
+  padding-block:18px; border-top:1px solid var(--line); animation:rise .32s var(--ease) backwards;
+}
+.company-inquiries article > div { display:grid; justify-items:start; gap:4px; min-width:0; overflow-wrap:anywhere }
+.company-inquiries h3 { font-size:18px; font-weight:750; line-height:1.4 }
+.company-inquiries p, .company-inquiries small { font-size:14px; line-height:1.55; color:#c2c6c8 }
+.company-inquiries .company-message { margin-top:4px; color:var(--pearl); white-space:pre-line }
+@media (max-width:760px) { .company-inquiries article { grid-template-columns:minmax(0,1fr) } }

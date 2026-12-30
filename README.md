@@ -18,8 +18,9 @@ For a new project run the following files **in order** before exposing the app. 
 4. `supabase/migrations/20261227_staff_reservation_calendar.sql`
 5. `supabase/migrations/20261227132343_employee_role_handover.sql`
 6. `supabase/migrations/20261229114929_secure_account_access.sql`
+7. `supabase/migrations/20261230180000_company_inquiries.sql`
 
-For an existing installation with the calendar and role handover, apply only step 6 if absent. Commit the frontend with its explicit booking column lists alongside this update. Do not rerun the bootstrap or older migrations against a migrated project. Keep `ag_staff_private`, `ag_calendar_private` and `ag_guest_private` outside the Data API's exposed schemas.
+For an existing installation with the calendar and role handover, apply only steps 6 and 7, in this order, if absent. Commit the frontend with its explicit booking column lists alongside this update. Do not rerun the bootstrap or older migrations against a migrated project. Keep `ag_staff_private`, `ag_calendar_private` and `ag_guest_private` outside the Data API's exposed schemas.
 
 Run `node --test` and `npm run build`. Run each SQL file in `supabase/tests` with `psql -v ON_ERROR_STOP=1 -f <path>` only on a disposable migrated Supabase database. The test transactions roll back.
 

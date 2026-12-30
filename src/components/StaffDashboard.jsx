@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import RoleDemotionDialog from './RoleDemotionDialog'
 import ReservationCloseDialog from './ReservationCloseDialog'
+import CompanyInquiries from './CompanyInquiries'
 import { Appear, Presence, RollingNumber } from './Motion'
 import { useGlide } from '../lib/motion'
 import { animateChange } from '../lib/navigation'
@@ -250,6 +251,8 @@ export default function StaffDashboard({
   customers,
   team,
   updates = [],
+  inquiries,
+  onInquiryResolve,
   busy,
   onStatusChange,
   onClaim,
@@ -435,6 +438,7 @@ export default function StaffDashboard({
         </div>
         <div className="account-actions">
           {children && <a className="account-outline-button" href="#kalendar-rezervaci">Kalendář rezervací</a>}
+          {admin && <a className="account-outline-button" href="#firemni-poptavky">Firemní poptávky</a>}
           <button className="account-outline-button" type="button" onClick={onRefresh} disabled={busy || loading}>
             {loading ? 'Aktualizuji…' : 'Obnovit přehled'}
           </button>
@@ -470,6 +474,7 @@ export default function StaffDashboard({
           changeRole(request.person, 'customer', request.jobs)
         }} />}</Presence>
       {children}
+      {admin && <CompanyInquiries inquiries={inquiries} busy={busy || loading} onResolve={onInquiryResolve} />}
       {admin && (
         <section className="account-section staff-search-section">
           <div className="staff-search-field">

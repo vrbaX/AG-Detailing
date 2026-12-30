@@ -159,6 +159,7 @@ export default function AccountPage() {
   const [updates, setUpdates] = useState([])
   const [customers, setCustomers] = useState({})
   const [team, setTeam] = useState([])
+  const [inquiries, setInquiries] = useState(null)
   const [vehicleForm, setVehicleForm] = useState({ make: '', model: '', year: '', registration: '' })
   const [yearOptions] = useState(() => Array.from({ length: new Date().getFullYear() - 1885 }, (_, index) => String(new Date().getFullYear() + 1 - index)))
   const [showVehicleForm, setShowVehicleForm] = useState(false)
@@ -354,6 +355,14 @@ export default function AccountPage() {
       setUpdates(updateData || [])
     } else setUpdates([])
 
+    if (profileData?.role === 'admin') {
+      const { data: inquiryData } = await fetchAllRows(() => supabase.from('company_inquiries')
+        .select('id,company,contact_name,phone,email,need,fleet_size,fleet_type,message,created_at,resolved_at')
+        .order('created_at', { ascending: false }).order('id', { ascending: true }))
+      if (request !== dashboardRequest.current) return
+      setInquiries(inquiryData || null)
+    } else setInquiries(null)
+
     if (staff) {
       const { data: people, error: peopleError } = await fetchAllRows(() => supabase.from('profiles').select('id, full_name, phone, email, role, created_at').order('created_at', { ascending: false }).order('id', { ascending: true }))
       if (request !== dashboardRequest.current) return
@@ -457,6 +466,15 @@ export default function AccountPage() {
     const { error: claimError } = await supabase.rpc('claim_booking', { p_booking_id: bookingId })
     if (claimError) setError(getFriendlyError(claimError, 'booking'))
     else { setMessage('Zakázka byla přiřazena k vašemu účtu.'); await loadDashboard() }
+    setBusy(false)
+  }
+
+  async function resolveInquiry(id, resolved) {
+    setBusy(true); setError(''); setMessage('')
+    const { data, error: resolveError } = await supabase.from('company_inquiries')
+      .update({ resolved_at: resolved ? new Date().toISOString() : null }).eq('id', id).select('id')
+    if (resolveError || !data.length) setError(getFriendlyError(resolveError))
+    else { setMessage(resolved ? 'Poptávka je vyřízená.' : 'Poptávka je zpět mezi novými.'); await loadDashboard() }
     setBusy(false)
   }
 
@@ -680,7 +698,7 @@ export default function AccountPage() {
           </section>
         ) : staff ? (
           <StaffDashboard profile={currentProfile} bookings={bookings} vehicles={vehicles} services={services}
-            customers={customers} team={team} updates={updates} busy={busy} onStatusChange={changeJobStatus}
+            customers={customers} team={team} updates={updates} inquiries={inquiries} onInquiryResolve={resolveInquiry} busy={busy} onStatusChange={changeJobStatus}
             onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRoleChange={setUserRole} loading={loading} onRefresh={loadDashboard}>
             <ReservationCalendar key={currentProfile.id} role={currentProfile.role} loadMonth={loadReservationMonth} refreshKey={calendarRevision} />
           </StaffDashboard>
