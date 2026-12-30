@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Navbar, { Brand } from './components/Navbar'
 import Hero from './components/Hero'
+import WashCompare from './components/WashCompare'
 import { RollingNumber } from './components/Motion'
 import { loadAccount, useNavigation } from './lib/navigation'
 import { ContactDetails } from './components/ContactDetails'
@@ -16,6 +17,22 @@ const faqs = [
   ['Co zahrnuje odhad ceny?', 'Kalkulačka zohledňuje velikost a stav vozidla. U rezervace se k základu přičtou vybrané doplňky. Všechny částky jsou ukázkové.'],
 ]
 
+function QuoteChoice({ legend, name, options, value, onChange }) {
+  return (
+    <fieldset className="reserve-choice">
+      <legend>{legend}</legend>
+      <div className="reserve-chips">
+        {options.map(item => (
+          <label key={item.id}>
+            <input type="radio" name={name} value={item.id} checked={value === item.id} onChange={() => onChange(item.id)} />
+            <span>{item.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 function PriceCalculator({ quote, onChange, reservationUrl }) {
   const { service, vehicle, condition, estimate } = quote
 
@@ -28,19 +45,13 @@ function PriceCalculator({ quote, onChange, reservationUrl }) {
             {services.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
-        <label>Velikost vozidla
-          <select value={vehicle.id} onChange={event => onChange({ vehicleId: event.target.value })}>
-            {vehicleSizes.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </label>
-        <label>Stav vozidla
-          <select value={condition.id} onChange={event => onChange({ conditionId: event.target.value })}>
-            {conditions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </label>
+        <QuoteChoice legend="Velikost vozidla" name="vehicle" options={vehicleSizes} value={vehicle.id}
+          onChange={vehicleId => onChange({ vehicleId })} />
+        <QuoteChoice legend="Stav vozidla" name="condition" options={conditions} value={condition.id}
+          onChange={conditionId => onChange({ conditionId })} />
       </div>
       <div className="price-calculator-result" aria-live="polite">
-        <div><span>ODHAD CENY</span><strong><RollingNumber value={estimate} /> Kč</strong></div>
+        <div><span>Odhad ceny</span><strong><RollingNumber value={estimate} /> Kč</strong></div>
         <a href={reservationUrl} className="button-primary">Rezervovat</a>
       </div>
       <p className="price-calculator-footnote">Ukázkový výpočet. Výsledná částka je pouze orientační.</p>
@@ -84,11 +95,10 @@ function LandingPage() {
           currentObserver.unobserve(entry.target)
         }
       })
-    }, { rootMargin: '70px 0px' })
+    }, { rootMargin: '0px 0px -8%' })
     elements.forEach(element => observer.observe(element))
     return () => observer.disconnect()
   }, [])
-
 
   return (
     <main>
@@ -105,7 +115,6 @@ function LandingPage() {
             <a href="#kalkulacka" onClick={() => changeQuote({ serviceId: id })} className="service reveal" key={id}>
               <div className="service-photo">
                 <img src={'/images/service-' + index + '.webp'} loading="lazy" alt="" />
-                <span>0{index + 1}</span>
               </div>
               <h3>{title}</h3>
               <p>{description}</p>
@@ -115,6 +124,8 @@ function LandingPage() {
         </div>
       </section>
 
+      <WashCompare onEstimate={() => changeQuote({ serviceId: 'exterior' })} />
+
       <section id="cena" className="block-section contrast">
         <div className="wrap pricing-layout">
           <div>
@@ -122,7 +133,7 @@ function LandingPage() {
             <p>Základní cena platí pro malý vůz a jednu službu bez doplňků.</p>
             <div className="prices">
               {conditions.map(({ id, label, base, perSize, vanPrice }) => (
-                <div key={id} className="price-row reveal">
+                <div key={id} className="price-row reveal" data-active={quote.condition.id === id}>
                   <span>{label}
                     <small>+{perSize} Kč za každou další velikost až po SUV</small>
                     <small>Dodávka / velký vůz {vanPrice.toLocaleString('cs-CZ')}&nbsp;Kč</small>
@@ -167,7 +178,7 @@ function LandingPage() {
         </div>
       </section>
 
-      <footer className="wrap site-footer reveal">
+      <footer className="wrap site-footer">
         <Brand />
         <small>Ukázkový web · Ilustrační snímky vytvořené pomocí AI<br /><a href="/third-party-notices.txt">Licence písem a softwaru</a></small>
         <a href="#top" className="text-link">Zpět nahoru</a>

@@ -109,7 +109,26 @@ dialog:not([open]) { pointer-events:none }
   .eyebrow::before { animation:slashes .5s .08s var(--ease) backwards }
   .reveal:not(.is-visible) .eyebrow::before { animation:none }
   .reserve-sent-mark { animation:slashes .6s .16s var(--ease) backwards }
-  .service.is-visible .service-photo { animation:unveil .62s var(--ease) backwards; animation-delay:inherit }
+  /* Entrances wait until the content is on screen. The class arrives by script. */
+  .reveal:not(.is-visible) { opacity:0 }
+  .section-heading.is-visible { animation:none }
+  .section-heading.is-visible h2 { animation:line-rise .56s var(--ease) backwards }
+  .hero-copy h1 b { animation:line-rise .52s var(--ease) backwards }
+  .hero-copy h1 b + b { animation-delay:.07s }
+  .service.is-visible { animation-name:fade-in }
+  .service.is-visible .service-photo { animation:slash-open .62s var(--ease) backwards; animation-delay:inherit }
+  .service.is-visible > :not(.service-photo) { animation:settle .4s .12s var(--ease) backwards }
+  .service:nth-child(2) { animation-delay:.08s }
+  .service:nth-child(3) { animation-delay:.16s }
+  .service:nth-child(4) { animation-delay:.24s }
+
+  /* Hero: headlights first, then the studio. Opacity only, once per visit. */
+  .hero-art[data-lit=false] .photo-studio { opacity:0 }
+  .hero-art[data-lit=true] .photo-studio:first-child { animation:studio-on .65s .4s cubic-bezier(.4,0,.3,1) backwards }
+  .hero-art[data-lit=true] .hero-lights { animation:lights-on 1.05s linear }
+
+  /* The first wash runs long enough to follow. After that the edge keeps up with the hand. */
+  .wash-stage[data-seen=true] { animation:wash .65s var(--ease) backwards }
   .section-top:has(.section-heading.is-visible)::after { animation:sweep .65s .1s var(--ease) backwards }
   .price-row:nth-child(2), .staff-booking:nth-child(2), .staff-team-row:nth-child(2) { animation-delay:.05s }
   .price-row:nth-child(3), .staff-booking:nth-child(3), .staff-team-row:nth-child(3) { animation-delay:.1s }
@@ -155,7 +174,11 @@ dialog:not([open]) { pointer-events:none }
 @keyframes grow { from { transform:scaleX(0) } }
 @keyframes tick { from { clip-path:inset(100% 0 0 0) } to { clip-path:inset(0) } }
 @keyframes slashes { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0 -500% 0 0) } }
-@keyframes unveil { from { clip-path:inset(0 0 42% 0) } to { clip-path:inset(0) } }
+@keyframes line-rise { from { clip-path:inset(-30% -10% 100%); transform:translateY(100%) } to { clip-path:inset(-30% -10% -30%) } }
+@keyframes slash-open { from { clip-path:polygon(var(--lean) 0, var(--lean) 0, 0 100%, 0 100%) } }
+@keyframes studio-on { from { opacity:.1 } }
+@keyframes lights-on { from { opacity:0 } 30%,70% { opacity:1 } to { opacity:0 } }
+@keyframes wash { from { --cut:100 } }
 @keyframes sweep { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
 @keyframes nudge { 25% { transform:translateX(-4px) } 60% { transform:translateX(3px) } }
 @keyframes fill { from { transform:translateX(-100%) } to { transform:translateX(-6%) } }
