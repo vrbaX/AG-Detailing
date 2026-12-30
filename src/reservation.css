@@ -169,6 +169,10 @@
 .reserve-main .fold [role=alert] { margin-top:12px; padding-left:12px; border-left:3px solid var(--rosso); color:#ffc1bf; font-size:14px }
 
 /* Contact */
+#kontakt > .reserve-choice { margin-top:16px }
+.reserve-chips label span small { display:block; font-size:12px; font-weight:550; opacity:.8 }
+#kontakt > .fold { --fold-gap:16px }
+.booking-fields .booking-hint { margin-top:-6px }
 .reserve-main .demo-notice { max-width:66ch; margin-top:8px }
 .booking-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 14px; margin-top:14px }
 .fold .booking-fields { padding-bottom:2px }

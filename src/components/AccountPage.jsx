@@ -653,7 +653,6 @@ export default function AccountPage() {
   const detail = detailId && bookings.find(job => job.id === detailId)
   const pastCount = bookings.filter(isPast).length
   const visibleJobs = filter === 'all' ? bookings : bookings.filter(job => isPast(job) === (filter === 'past'))
-  const reservationUrl = vehicles.length ? reservationLink() : '/rezervace'
   return (
     <main className="account-dashboard">
       {loading && ready && <div className="route-progress" aria-label="Aktualizace přehledu" role="status" />}
@@ -693,8 +692,8 @@ export default function AccountPage() {
                 <h1>Můj účet<span>.</span></h1>
               </div>
               <div className="account-actions">
-                <a className="button-primary" id="rezervace" href={reservationUrl}>
-                  {vehicles.length ? 'Rezervovat termín' : 'Rezervovat jako host'}
+                <a className="button-primary" id="rezervace" href={reservationLink()}>
+                  Rezervovat termín
                 </a>
                 <a className="account-outline-button" href="#zakazky">Moje zakázky</a>
               </div>
@@ -737,7 +736,7 @@ export default function AccountPage() {
                   </button>
                 </div>
                 <Appear when={feedbackTarget === 'garaz' && feedback}>{feedback}</Appear>
-                <Appear when={!vehicles.length}><p className="account-hint">Přidejte vůz, aby se vám rezervace ukládaly do účtu. Bez uloženého vozu rezervujete jako host.</p></Appear>
+                <Appear when={!vehicles.length}><p className="account-hint">Vůz přidáte tady, nebo rovnou při rezervaci.</p></Appear>
                 <Appear when={showVehicleForm}><form className="account-inline-form" onSubmit={addVehicle}>
                   <p>Ukázková garáž. Použijte pouze smyšlené údaje.</p>
                   <label>Značka<input maxLength={60} placeholder="Škoda" value={vehicleForm.make} onChange={e => setVehicleForm({...vehicleForm,make:e.target.value})} required pattern=".*\S.*" /></label>

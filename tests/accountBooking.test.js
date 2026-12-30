@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { accountRequest, reservationLink } from '../src/lib/accountBooking.js'
+import { accountRequest, initialVehicle, newVehicle, reservationLink } from '../src/lib/accountBooking.js'
 import { services } from '../src/lib/calculator.js'
 import { readReservation, planSummary } from '../src/lib/reservation.js'
 
@@ -34,4 +34,18 @@ test('a missing car or inactive service cannot silently select another one', () 
   const plan = readReservation(new URLSearchParams())
   assert.throws(() => accountRequest(plan, { ...fields, vehicleId: 'missing' }, account), /garáže/)
   assert.throws(() => accountRequest(plan, fields, { ...account, services: [] }), /služba/)
+})
+
+test('the form starts with the requested car, the only car or a new one', () => {
+  const garage = [{ id: 'a' }, { id: 'b' }]
+  assert.equal(initialVehicle([], 'a'), 'new')
+  assert.equal(initialVehicle(garage, 'b'), 'b')
+  assert.equal(initialVehicle(garage, 'sold'), '')
+  assert.equal(initialVehicle([{ id: 'a' }]), 'a')
+})
+
+test('a car added while booking belongs to the signed-in customer', () => {
+  assert.deepEqual(newVehicle({ make: ' Škoda ', model: 'Octavia ', registration: ' ' }, 'owner'), {
+    owner_id: 'owner', make: 'Škoda', model: 'Octavia', registration: null,
+  })
 })

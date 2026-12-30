@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { getSupabase, verifiedUser } from '../lib/supabase'
-import { accountRequest } from '../lib/accountBooking'
+import { accountRequest, newVehicle } from '../lib/accountBooking'
 import { reservationParams } from '../lib/reservation'
 import BookingForm from './BookingForm'
+
+const carFields = 'id, make, model, registration'
 
 async function loadGarage(client, id) {
   const [profile, vehicles, services] = await Promise.all([
     client.from('profiles').select('phone').eq('id', id).single(),
-    client.from('vehicles').select('id, make, model, registration').eq('owner_id', id).order('created_at', { ascending: false }),
+    client.from('vehicles').select(carFields).eq('owner_id', id).order('created_at', { ascending: false }),
     client.from('service_catalog').select('id, name').eq('active', true).order('sort_order').order('id'),
   ])
   if (profile.error || vehicles.error || services.error) throw new Error()
@@ -42,7 +44,6 @@ export default function AccountBookingForm(props) {
       owner = (await verifiedUser(client))?.id
       if (!owner) return unavailable(signIn)
       const garage = await loadGarage(client, owner)
-      if (!garage.vehicles.length) return unavailable('Nejdřív si do garáže přidejte vůz, nebo rezervujte bez účtu.')
       if (active) setAccount({ ...garage, owner })
     }
     load().catch(() => unavailable('Garáž se nepodařilo načíst. Vraťte se do účtu a zkuste to znovu.'))
@@ -52,13 +53,25 @@ export default function AccountBookingForm(props) {
     }
   }, [client])
 
-  async function submit(plan, fields) {
+  async function submit(plan, fields, chooseVehicle) {
     if ((await verifiedUser(client))?.id !== account.owner) {
       setAccount(null)
       setError('Platnost přihlášení skončila. Přihlaste se prosím znovu.')
       throw new Error('Platnost přihlášení skončila.')
     }
-    const { error } = await client.rpc('request_booking', accountRequest(plan, fields, account))
+    let { vehicles } = account
+    let { vehicleId } = fields
+    if (vehicleId === 'new') {
+      const { data: car, error: rejected } = await client.from('vehicles')
+        .insert(newVehicle(fields, account.owner)).select(carFields).single()
+      if (rejected) throw new Error('Vůz se nepodařilo uložit. Zkuste to prosím znovu.')
+      // Select the saved car right away, so another attempt cannot add it twice.
+      vehicles = [car, ...vehicles]
+      vehicleId = car.id
+      setAccount({ ...account, vehicles })
+      chooseVehicle(car.id)
+    }
+    const { error } = await client.rpc('request_booking', accountRequest(plan, { ...fields, vehicleId }, { ...account, vehicles }))
     if (error) {
       const messages = {
         'This time is no longer available': 'Tento termín už je obsazený. Vyberte prosím jiný.',

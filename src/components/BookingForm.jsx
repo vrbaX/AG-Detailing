@@ -3,6 +3,7 @@ import BookingCalendar from './BookingCalendar'
 import DemoNotice from './DemoNotice'
 import { Appear, RollingNumber } from './Motion'
 import { estimateLabel, formatPrice, frequencies, frequenciesFor, hasEstimate, itemCount, noteLimit, timeSlots } from '../lib/reservation'
+import { initialVehicle } from '../lib/accountBooking'
 import { guestRequest, submitGuestBooking } from '../lib/guestBooking'
 import { displayTime, nextVisits, shopDay, shortDate, shortDayLabel } from '../lib/reservationCalendar'
 
@@ -71,12 +72,49 @@ function Frequency({ plan, update, visits }) {
   )
 }
 
+function CarPicker({ vehicles, value, onChange }) {
+  return (
+    <>
+      {vehicles.length > 0 && <fieldset className="reserve-choice">
+        <legend>Vůz</legend>
+        <div className="reserve-chips booking-cars">
+          {vehicles.map(car => (
+            <label key={car.id}>
+              <input type="radio" name="vehicleId" value={car.id} required checked={value === car.id} onChange={() => onChange(car.id)} />
+              <span>{car.make} {car.model}{car.registration && <small>{car.registration}</small>}</span>
+            </label>
+          ))}
+          <label>
+            <input type="radio" name="vehicleId" value="new" required checked={value === 'new'} onChange={() => onChange('new')} />
+            <span>Jiný vůz</span>
+          </label>
+        </div>
+      </fieldset>}
+      <Appear when={value === 'new'}>
+        <div className="booking-fields">
+          <label>Značka
+            <input required name="make" autoComplete="off" placeholder="Škoda" maxLength={60} pattern=".*\S.*" />
+          </label>
+          <label>Model
+            <input required name="model" autoComplete="off" placeholder="Octavia" maxLength={60} pattern=".*\S.*" />
+          </label>
+          <label className="reserve-wide"><span>SPZ <small>Volitelné</small></span>
+            <input name="registration" autoComplete="off" placeholder="DEMO" maxLength={16} />
+          </label>
+          <p className="booking-hint reserve-wide">Vůz se uloží i do vaší garáže.</p>
+        </div>
+      </Appear>
+    </>
+  )
+}
+
 export default function BookingForm({ plan, update, busy, onBusy, onSent, account, onSubmit, children }) {
   const [error, setError] = useState('')
   const [date, setDate] = useState('')
   const [slot, setSlot] = useState('')
   const [otherTime, setOtherTime] = useState('')
   const [dateMissing, setDateMissing] = useState(false)
+  const [vehicleId, setVehicleId] = useState(() => account && initialVehicle(account.vehicles, history.state?.vehicleId))
   const form = useRef(null)
   const id = useId()
   const now = new Date()
@@ -94,6 +132,12 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
     setDate(day)
     setDateMissing(false)
     if (day === today && slot && slot !== 'other' && slot <= currentTime) setSlot('')
+  }
+
+  function chooseVehicle(value) {
+    setVehicleId(value)
+    // Survives a refresh in this tab, out of the shared URL.
+    history.replaceState({ ...history.state, vehicleId: value }, '')
   }
 
   // The calendar has no native field to validate. Check it before the browser
@@ -114,7 +158,7 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
   async function submit(event) {
     event.preventDefault()
     if (busy || byPhone || !date || !time || (hasEstimate(plan) && !plan.indices.length)) return
-    const fields = { ...Object.fromEntries(new FormData(event.currentTarget)), date, time }
+    const fields = { ...Object.fromEntries(new FormData(event.currentTarget)), date, time, vehicleId }
     const phone = fields.phone.replace(/[\s()-]/g, '')
     if (!/^\+?\d{9,15}$/.test(phone)) {
       setError('Zadejte telefon s 9 až 15 číslicemi, případně s předvolbou.')
@@ -128,7 +172,7 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
     setError('')
     onBusy(true)
     try {
-      if (account) await onSubmit(plan, fields)
+      if (account) await onSubmit(plan, fields, chooseVehicle)
       else await submitGuestBooking(guestRequest(plan, fields))
       onSent({ date, time })
     } catch (reason) {
@@ -188,16 +232,8 @@ export default function BookingForm({ plan, update, busy, onBusy, onSent, accoun
                 </label>
               </div>
             </Appear>
+            {account && <CarPicker vehicles={account.vehicles} value={vehicleId} onChange={chooseVehicle} />}
             <div className="booking-fields">
-              {account && <label className="reserve-wide">Vůz z garáže
-                <select name="vehicleId" required defaultValue={history.state?.vehicleId || (account.vehicles.length === 1 ? account.vehicles[0].id : '')}
-                  onChange={event => history.replaceState({ ...history.state, vehicleId: event.target.value }, '')}>
-                  <option value="">Vyberte vůz</option>
-                  {account.vehicles.map(car => <option key={car.id} value={car.id}>
-                    {car.make} {car.model}{car.registration && ' · ' + car.registration}
-                  </option>)}
-                </select>
-              </label>}
               {!account && <label>{company ? 'Kontaktní osoba' : 'Jméno a příjmení'}
                 <input required name="name" autoComplete="off" placeholder="Testovací jméno" maxLength={100} pattern=".*\S.*" />
               </label>}
