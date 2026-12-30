@@ -43,6 +43,12 @@ Sessions use per-tab storage. The UI signs out after 30 minutes idle. Private ap
 
 Deploy the complete Vite `dist` directory, including `_headers` and `third-party-notices.txt`. Verify that the host serves the CSP, frame and referrer headers on all three routes. Update the notices from the exact installed license files when dependencies change. The local artwork is documented in [ASSETS.md](ASSETS.md).
 
+## Branch previews
+
+Cloudflare builds every pushed branch. `main` deploys to the live site with `wrangler deploy`. Other branches get their own public address with `wrangler preview`, linked from the Cloudflare check on the commit or pull request. Both use `wrangler.jsonc`.
+
+A preview with Supabase variables uses the **same database as the live demo**. Use test data only. Links in emails still open the live site.
+
 ## Supabase Auth callback URLs
 
 Under **Authentication → URL Configuration** in the Supabase dashboard, use these values for AG Detailing.
