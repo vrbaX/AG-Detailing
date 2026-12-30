@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { reducedMotion } from './motion.js'
+import { reducedMotion, softwareRendered } from './motion.js'
 
 let activeTransition
 let accountModule
@@ -19,7 +19,8 @@ export function animateChange(kind, change, after) {
     flushSync(change)
     after?.()
   }
-  if (!document.startViewTransition || reducedMotion()) {
+  if (!document.startViewTransition || reducedMotion() || softwareRendered()) {
+    // The new content still plays its own entrance.
     apply()
     return
   }
@@ -109,6 +110,8 @@ export function useNavigation() {
     function back() { visit(new URL(location.href), false) }
     function home() { visit(new URL('/', location.href), true) }
 
+    // Check for a graphics card before the first transition needs the answer.
+    const check = window.requestIdleCallback?.(softwareRendered)
     // Idle warming is optional on metered connections. Intent still starts it immediately.
     const idle = !navigator.connection?.saveData && window.requestIdleCallback?.(() => warm(route.path === '/ucet' ? '/' : '/ucet'))
     document.addEventListener('pointerover', intent)
@@ -119,6 +122,7 @@ export function useNavigation() {
     return () => {
       request++
       if (idle) window.cancelIdleCallback(idle)
+      if (check) window.cancelIdleCallback(check)
       document.removeEventListener('pointerover', intent)
       document.removeEventListener('focusin', intent)
       document.removeEventListener('click', click)

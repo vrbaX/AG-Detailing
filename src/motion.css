@@ -90,9 +90,8 @@ dialog:not([open]) { pointer-events:none }
 
   /* Scroll: clip instead of hiding overflow, so the page stays the scroll container. */
   @supports (animation-timeline:view()) {
-    .service-photo, .reservation { overflow:clip }
+    .service-photo { overflow:clip }
     .service-photo img { animation:drift linear both; animation-timeline:view() }
-    .reservation-photo { animation:drift linear both; animation-timeline:view() }
     .site-header::after {
       content:""; position:absolute; inset:auto 0 -1px; height:2px; pointer-events:none;
       background:var(--rosso); transform-origin:left; animation:grow linear both; animation-timeline:scroll(root);

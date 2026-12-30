@@ -33,13 +33,14 @@ Every visible state change needs a small, smooth transition. Nothing should appe
 | Reorder | Lists whose cards are added, removed or filtered | `useGlide` from `src/lib/motion.js` |
 | Value change | Prices, counts and statuses | `RollingNumber`, or a keyed entrance for text. Announce only the final value |
 | Entrance | Sections, headings, photos and lists | Rise, masked reveal or drawn slashes, with a short stagger |
-| Scroll | Photographs and the header line | Scroll-driven CSS with a small range. Never control the scroll position |
+| Scroll | Small photographs and the header line | Scroll-driven CSS with a small range. Never control the scroll position |
 | Feedback | Hover, press, focus, invalid fields and work in progress | Lift, underline, nudge or a single fill |
 
 - Put shared motion in `src/motion.css`. Reuse a type before adding a new one. Build with CSS and browser APIs, without an animation library.
 - Give new components their entrance, exit and state changes in the same change that adds them.
 - Use 160–260 ms for hover, focus and press feedback. Lift a button 2 px, draw a red underline or change the border. Use 200–320 ms to open and close, 300–450 ms for rolling numbers and 400–650 ms for section reveals, with small staggered offsets, and a gentle zoom on photography.
 - Warm the next view without starting authentication. Keep the existing page visible while code loads, then crossfade in a single 250–350 ms transition. Never wait for an exit animation before starting navigation. Preserve the active form and filters on refresh.
+- Keep motion smooth without a graphics card. Do not move or scale masked photos, tie masked areas to scrolling or animate several full-width layers at once. Fade large photos and use a color overlay instead of a mask. `animateChange` skips full-screen snapshots when the browser renders in software.
 - Check browser history, modified clicks, rapid slide changes, slow loads and the fallback without View Transitions.
 - Favor opacity and transforms. Animate height only to open and close content in the page flow. Avoid sudden layout shifts, distracting loops, flashing, forced autoplay and movement that implies a static panel is clickable.
 - Respect `prefers-reduced-motion: reduce` throughout. Disable transitions, entrances and smooth scrolling while preserving visible focus and immediate state changes.

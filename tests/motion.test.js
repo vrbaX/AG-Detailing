@@ -31,12 +31,28 @@ test('a view change runs before its follow-up, with and without View Transitions
       started = 0
       const calls = []
       globalThis.matchMedia = () => ({ matches: reduced })
-      globalThis.document = { documentElement: root, startViewTransition: start }
+      globalThis.document = { documentElement: root, startViewTransition: start, createElement: () => ({ getContext: () => ({ getExtension: () => null }) }) }
       animateChange('swap', () => calls.push('change'), () => calls.push('after'))
       assert.deepEqual(calls, ['change', 'after'])
       assert.equal(started, transitions)
     }
   } finally {
     Object.assign(globalThis, saved)
+  }
+})
+
+test('view changes skip full-screen snapshots without a graphics card', async () => {
+  const { softwareRendered } = await import('../src/lib/motion.js?software')
+  const saved = globalThis.document
+  let options
+  let contexts = 0
+  try {
+    globalThis.document = { createElement: () => ({ getContext: (_, value) => { contexts++; options = value; return null } }) }
+    assert.equal(softwareRendered(), true)
+    assert.equal(softwareRendered(), true)
+    assert.equal(options.failIfMajorPerformanceCaveat, true)
+    assert.equal(contexts, 1)
+  } finally {
+    globalThis.document = saved
   }
 })

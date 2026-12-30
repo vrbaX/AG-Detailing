@@ -10,6 +10,17 @@ export function reducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+// Without a graphics card the browser blends full-screen snapshots on the CPU.
+let software
+export function softwareRendered() {
+  if (software === undefined) {
+    const context = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true })
+    software = !context
+    context?.getExtension('WEBGL_lose_context')?.loseContext()
+  }
+  return software
+}
+
 // Ease out, land exactly on the target and keep intermediate prices in tens.
 export function rollValue(from, to, progress) {
   if (progress >= 1) return to

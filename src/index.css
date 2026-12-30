@@ -98,14 +98,18 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 /* Keep photographic shadows behind the copy, with one feathered edge. */
 .hero { position:relative; isolation:isolate; overflow:hidden; background:#08090a; border-bottom:1px solid var(--line) }
 .hero-art { position:absolute; inset:0; z-index:-1; overflow:clip }
-.hero-art { left:15%; mask-image:linear-gradient(to right,transparent,#000 34%),linear-gradient(to top,#0005,#000 14%); mask-composite:intersect }
+/* Shade over the photos in the hero color. A mask here would be redrawn on every slide frame. */
+.hero-art { left:15% }
+.hero-art::after {
+  content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:linear-gradient(to right,#08090a,#08090a00 34%),linear-gradient(to top,#08090aaa,#08090a00 14%);
+}
 .hero-art img {
   position:absolute; inset:0; width:100%; height:100%;
   object-fit:cover; object-position:95% center;
-  opacity:0; transform:scale(1.055);
-  transition:opacity .42s var(--ease),transform .75s var(--ease);
+  opacity:0; transition:opacity .42s var(--ease);
 }
-.hero-art img.active { opacity:1; transform:none; z-index:1 }
+.hero-art img.active { opacity:1; z-index:1 }
 .hero-art { animation:develop .72s var(--ease) backwards }
 .hero-inner { position:relative; display:grid; align-items:center; min-height:clamp(610px,46vw,830px); padding:66px 0 110px }
 .hero-copy { width:fit-content }
@@ -300,7 +304,8 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 }
 @media (max-width:760px) {
   .hero-inner { min-height:0; padding:42px 0 calc(65vw + 60px) }
-  .hero-art { inset:auto 0 0; height:calc(65vw + 96px); mask-image:linear-gradient(to bottom,transparent,#000 23%,#000 76%,#0003); mask-composite:add }
+  .hero-art { inset:auto 0 0; height:calc(65vw + 96px) }
+  .hero-art::after { background:linear-gradient(to bottom,#08090a,#08090a00 23%,#08090a00 76%,#08090acc) }
   .hero-art img { object-position:91% center }
   .hero-art img:first-child {
     inset:auto auto 32px -49%; width:152%; max-width:none; height:auto;
@@ -375,7 +380,8 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
   .hero-copy p { min-height:0; font-size:14px; max-width:44vw; line-height:1.38 }
   .hero-actions { margin-top:9px }
   .hero-actions a { font-size:12px; padding-inline:10px; flex:none; min-height:46px; letter-spacing:.03em }
-  .hero-art { inset:0 0 0 24%; height:100%; mask-image:linear-gradient(to right,transparent 17%,#000 55%) }
+  .hero-art { inset:0 0 0 24%; height:100% }
+  .hero-art::after { background:linear-gradient(to right,#08090a 17%,#08090a00 55%) }
 }
 @media (max-height:350px) {
   .hero-copy .eyebrow { display:none }
