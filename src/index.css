@@ -417,7 +417,7 @@ main[tabindex="-1"]:focus { outline:none }
 .demo-notice strong { color:var(--pearl) }
 .demo-notice details { border:none }
 .demo-notice summary { display:list-item; color:var(--pearl); cursor:pointer; padding:9px 0; min-height:40px; text-decoration:underline; text-underline-offset:4px }
-.reserve-form .demo-notice summary::before, .reserve-form .demo-notice summary::after { display:none }
+.reserve-main .demo-notice summary::before, .reserve-main .demo-notice summary::after { display:none }
 .demo-notice summary:hover { color:white }
 .demo-notice p { margin:6px 0 12px; font-size:inherit; line-height:inherit }
 .site-footer { gap:16px; flex-wrap:wrap }

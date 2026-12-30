@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { guestRequest } from '../src/lib/guestBooking.js'
 import { calculate, readQuote, quoteParams, services, vehicleSizes, conditions } from '../src/lib/calculator.js'
 import { accountRequest } from '../src/lib/accountBooking.js'
-import { bookingMethods, frequenciesFor, noteLimit, partnershipSummary, planSummary, presets, readReservation, reservationParams } from '../src/lib/reservation.js'
+import { bookingMethods, frequenciesFor, itemCount, noteLimit, partnershipSummary, planSummary, presets, readReservation, reservationParams } from '../src/lib/reservation.js'
 
 test('all services use the same size and condition prices in the calculator and reservations', () => {
   const prices = {
@@ -145,4 +145,8 @@ test('the longest request of every kind fits the database note limit', () => {
       assert.ok(accountRequest(plan, fields, account).p_customer_note.length <= 1200)
     }
   }
+})
+
+test('item counts use the right Czech plural', () => {
+  assert.deepEqual([0, 1, 2, 4, 5, 14].map(itemCount), ['0 položek', '1 položka', '2 položky', '4 položky', '5 položek', '14 položek'])
 })

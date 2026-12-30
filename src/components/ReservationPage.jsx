@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Brand } from './Navbar'
-import { ContactDetails } from './ContactDetails'
+import { ContactDetails, PhoneLink } from './ContactDetails'
 import BookingForm from './BookingForm'
-import { RollingNumber } from './Motion'
+import { contact } from '../contact'
 import { animateChange } from '../lib/navigation'
 import { quoteParams, services, vehicleSizes, conditions } from '../lib/calculator'
-import { bookingMethods, estimateLabel, extraCost, formatPrice, presets, readReservation, reservationParams } from '../lib/reservation'
+import { bookingMethods, estimateLabel, extraCost, formatPrice, itemCount, presets, readReservation, reservationParams } from '../lib/reservation'
+import { shortDayLabel } from '../lib/reservationCalendar'
 import '../reservation.css'
 
 const AccountBookingForm = lazy(() => import('./AccountBookingForm'))
@@ -17,62 +18,50 @@ function currentPlan() {
 function BookingMethods({ method, update, busy }) {
   return (
     <div className="reserve-methods" role="group" aria-label="Způsob rezervace">
-      {bookingMethods.map(({ id, label, description }) => (
+      {bookingMethods.map(({ id, label }) => (
         <button key={id} type="button" disabled={busy} aria-pressed={method === id}
-          aria-controls="reserve-content" onClick={() => update({ method: id })}>
-          <span>
-            <strong>{label}</strong>
-            <span>{description}</span>
-          </span>
-        </button>
+          aria-controls="reserve-content" onClick={() => update({ method: id })}>{label}</button>
       ))}
     </div>
   )
 }
 
-function Quote({ plan, update, busy }) {
-  const [editing, setEditing] = useState(false)
-  const fields = [
-    { label: 'Služba', key: 'service', items: services },
-    { label: 'Vozidlo', key: 'vehicle', items: vehicleSizes },
-    { label: 'Stav vozu', key: 'condition', items: conditions },
-  ]
+function Choice({ legend, name, items, value, onChange }) {
   return (
-    <section className="reserve-quote" aria-label="Údaje z kalkulačky">
-      <div className="reserve-quote-summary">
-        <div>
-          <strong>{plan.service.name}</strong>
-          <span>{plan.vehicle.label} · {plan.condition.label}</span>
-        </div>
-        <button type="button" className="text-link" disabled={busy} aria-expanded={editing}
-          aria-controls="quote-fields" onClick={() => setEditing(!editing)}>
-          {editing ? 'Hotovo' : 'Upravit'}
-        </button>
-      </div>
-      <div id="quote-fields" className="reserve-quote-fields" data-expanded={editing}>
-        {fields.map(({ label, key, items }) => (
-          <div key={key}>
-            <label>
-              <span>{label}</span>
-              <select disabled={busy} value={plan[key].id}
-                onChange={event => update({ [key]: items.find(item => item.id === event.target.value) })}>
-                {items.map(item => <option key={item.id} value={item.id}>{item.name || item.label}</option>)}
-              </select>
-            </label>
-          </div>
+    <fieldset className="reserve-choice">
+      <legend>{legend}</legend>
+      <div className="reserve-chips">
+        {items.map(item => (
+          <label key={item.id}>
+            <input type="radio" name={name} value={item.id} checked={value.id === item.id} onChange={() => onChange(item)} />
+            <span>{item.label}</span>
+          </label>
         ))}
       </div>
-      <div className="reserve-estimate" aria-live={plan.method === 'telefon' ? 'polite' : 'off'}>
-        <span>{estimateLabel(plan)}</span>
-        <strong><RollingNumber value={plan.total} format={formatPrice} /></strong>
-        {plan.method === 'telefon' && plan.extras > 0 && <small>z toho doplňky {formatPrice(plan.extras)}</small>}
+    </fieldset>
+  )
+}
+
+function CarAndService({ plan, update, busy }) {
+  return (
+    <fieldset className="reserve-part" disabled={busy}>
+      <legend className="sr-only">Služba a vůz</legend>
+      <h2>Služba a vůz<span>.</span></h2>
+      <div className="reserve-services" role="radiogroup" aria-label="Služba">
+        {services.map((service, index) => (
+          <label key={service.id}>
+            <input type="radio" name="service" value={service.id} checked={plan.service.id === service.id}
+              onChange={() => update({ service })} />
+            <img src={'/images/service-' + index + '.webp'} alt="" />
+            <span>{service.name}</span>
+          </label>
+        ))}
       </div>
-      {plan.method !== 'telefon' && <button className="text-link reserve-jump" type="button" onClick={() => {
-        const form = document.getElementById('termin')
-        form?.focus({ preventScroll: true })
-        form?.scrollIntoView()
-      }}>Přejít na termín</button>}
-    </section>
+      <div className="reserve-car">
+        <Choice legend="Velikost vozu" name="size" items={vehicleSizes} value={plan.vehicle} onChange={vehicle => update({ vehicle })} />
+        <Choice legend="Stav vozu" name="condition" items={conditions} value={plan.condition} onChange={condition => update({ condition })} />
+      </div>
+    </fieldset>
   )
 }
 
@@ -80,27 +69,7 @@ function priceLabel(price) {
   return price ? '+' + formatPrice(price) : 'V ceně'
 }
 
-function CareEstimate({ plan }) {
-  return (
-    <dl className="reserve-breakdown" aria-live="polite" aria-atomic="true">
-      <div>
-        <dt>Základ</dt>
-        <dd><RollingNumber value={plan.estimate} format={formatPrice} /></dd>
-      </div>
-      <div>
-        <dt>Doplňky</dt>
-        <dd>+<RollingNumber value={plan.extras} format={formatPrice} /></dd>
-      </div>
-      <div>
-        <dt>{estimateLabel(plan)}</dt>
-        <dd><RollingNumber value={plan.total} format={formatPrice} /></dd>
-      </div>
-    </dl>
-  )
-}
-
-function WebBooking({ plan, update, busy, onBusy, onSent, fromAccount }) {
-  const Form = fromAccount ? AccountBookingForm : BookingForm
+function CareOptions({ plan, update, busy }) {
   function choosePreset(preset) {
     update({ preset, indices: Array.from({ length: preset.count }, (_, index) => index) })
   }
@@ -113,50 +82,69 @@ function WebBooking({ plan, update, busy, onBusy, onSent, fromAccount }) {
   }
 
   return (
-    <div className="reserve-grid">
-      <section className="reserve-options">
-        <div className="reserve-scope-title">
-          <h2>Rozsah péče<span>.</span></h2>
-          <span aria-live="polite" aria-atomic="true">
-            Vybráno <b key={plan.indices.length}>{plan.indices.length}</b> z {plan.choices.length}
-          </span>
-        </div>
-        <p>Balíček si můžete upravit. Ceny doplňků jsou ukázkové.</p>
-        <div className="reserve-presets" role="group" aria-label="Balíček péče">
-          {presets.map(preset => (
-            <button type="button" disabled={busy} key={preset.id} aria-pressed={!plan.custom && preset.id === plan.preset.id}
-              onClick={() => choosePreset(preset)}>
-              <strong>{preset.name}</strong>
-              <span>{preset.count} {preset.count === 2 ? 'položky' : 'položek'}</span>
-              <b>{priceLabel(extraCost(plan.choices.slice(0, preset.count)))}</b>
-            </button>
-          ))}
-        </div>
-        <CareEstimate plan={plan} />
-        <div className="reserve-custom">
-          <span>{plan.custom ? 'Vlastní výběr' : 'Položky péče'}</span>
-          {plan.custom && <button type="button" className="text-link" disabled={busy}
-            onClick={() => choosePreset(plan.preset)}>Obnovit {plan.preset.name}</button>}
-        </div>
-        <fieldset disabled={busy}>
-          <legend className="sr-only">Požadované práce</legend>
-          <div className="reserve-choices">
-            {plan.choices.map(({ name, price }, index) => (
-              <label key={name}>
-                <input type="checkbox" checked={plan.indices.includes(index)} onChange={() => toggle(index)} />
-                <span>{name}</span>
-                <small>{priceLabel(price)}</small>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <p className="reserve-pricing-note">Všechny ceny jsou pouze ilustrativní.</p>
-      </section>
-      <Suspense fallback={<p role="status">Načítám rezervaci…</p>}>
-        <Form plan={plan} update={update} busy={busy} onBusy={onBusy} onSent={onSent} />
-      </Suspense>
-      <ContactDetails />
-    </div>
+    <fieldset className="reserve-part" disabled={busy}>
+      <legend className="sr-only">Rozsah péče</legend>
+      <div className="reserve-part-title">
+        <h2>Rozsah péče<span>.</span></h2>
+        <span aria-live="polite" aria-atomic="true">
+          Vybráno <b key={plan.indices.length}>{plan.indices.length}</b> z {plan.choices.length}
+        </span>
+      </div>
+      <div className="reserve-presets" role="group" aria-label="Balíček péče">
+        {presets.map(preset => (
+          <button type="button" key={preset.id} aria-pressed={!plan.custom && preset.id === plan.preset.id}
+            onClick={() => choosePreset(preset)}>
+            <strong>{preset.name}</strong>
+            <span>{itemCount(preset.count)}</span>
+            <b>{priceLabel(extraCost(plan.choices.slice(0, preset.count)))}</b>
+          </button>
+        ))}
+      </div>
+      <div className="reserve-custom">
+        <span>{plan.custom ? 'Vlastní výběr' : 'Balíček si můžete upravit.'}</span>
+        {plan.custom && <button type="button" className="text-link"
+          onClick={() => choosePreset(plan.preset)}>Obnovit {plan.preset.name}</button>}
+      </div>
+      <div className="reserve-choices">
+        {plan.choices.map(({ name, price }, index) => (
+          <label key={name}>
+            <input type="checkbox" checked={plan.indices.includes(index)} onChange={() => toggle(index)} />
+            <span>{name}</span>
+            <small>{priceLabel(price)}</small>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+function PhoneBooking() {
+  return (
+    <section className="reserve-part reserve-phone">
+      <h2>Zavolejte nám<span>.</span></h2>
+      <p className="reserve-phone-number"><PhoneLink /></p>
+      <p>{contact.isExample
+        ? 'Telefonní číslo je smyšlené. Rezervaci si můžete vyzkoušet přes web.'
+        : 'Připravte si údaje o voze. Termín domluvíme po telefonu.'}</p>
+    </section>
+  )
+}
+
+function Sent({ sent, plan, method, fromAccount }) {
+  return (
+    <section className="reserve-sheet reserve-sent" role="status">
+      <span className="reserve-sent-mark" aria-hidden="true" />
+      <h2>Ukázka uložena<span>.</span></h2>
+      <p className="reserve-sent-date">{shortDayLabel(sent.date)} v {sent.time.replace(/^0/, '')}</p>
+      <dl>
+        {plan.frequency && <div><dt>Spolupráce</dt><dd>{bookingMethods.find(item => item.id === method).label}</dd></div>}
+        <div><dt>Služba</dt><dd>{plan.service.name}</dd></div>
+        <div><dt>{estimateLabel(plan)}</dt><dd>{formatPrice(plan.total)}</dd></div>
+      </dl>
+      <p>Testovací žádost nevytváří skutečnou rezervaci.</p>
+      {fromAccount ? <a className="text-link" href="/ucet#zakazky">Moje zakázky</a> :
+        <a className="text-link" href="/">Zpět na úvod</a>}
+    </section>
   )
 }
 
@@ -193,21 +181,15 @@ export default function ReservationPage() {
       setSent(null)
       setPlan(readReservation(params))
     }
-    if (!changes.method) {
-      apply()
-      return
-    }
-    animateChange('swap', apply, () => {
-      const content = document.getElementById('reserve-content')
-      if (!content) return
-      const top = content.getBoundingClientRect().top
-      if (window.innerHeight - top < 540) {
-        // Keep the method switcher in reach, even on smaller screens.
-        const offset = window.innerHeight < 520 ? 12 : 140
-        if (top > offset) window.scrollBy({ top: top - offset })
-      }
-    })
+    if (changes.method) animateChange('swap', apply)
+    else apply()
   }
+
+  const Form = fromAccount ? AccountBookingForm : BookingForm
+  const options = <>
+    <CarAndService plan={plan} update={update} busy={busy} />
+    {method === 'telefon' ? <PhoneBooking /> : <CareOptions plan={plan} update={update} busy={busy} />}
+  </>
 
   return (
     <main className="reserve-page">
@@ -224,45 +206,21 @@ export default function ReservationPage() {
         <div className="wrap">
           <span className="eyebrow">Demo · {fromAccount ? 'Můj účet' : 'Bez registrace'}</span>
           <h1>Rezervace<span>.</span></h1>
+          <p key={method}>{bookingMethods.find(item => item.id === method).description}</p>
+          <BookingMethods method={method} update={update} busy={busy} />
         </div>
       </section>
-      <div className="reserve-body wrap">
-        {!sent && <BookingMethods method={method} update={update} busy={busy} />}
-        <div id="reserve-content" className="reserve-content" data-method={plan.method}>
-          {method === 'telefon' && (
-            <section className="reserve-phone">
-              <div>
-                <h2>Ukázka kontaktu<span>.</span></h2>
-                <p>Telefonní číslo je smyšlené. Rezervaci si můžete vyzkoušet přes web.</p>
-              </div>
-              <ContactDetails />
-            </section>
-          )}
-          {sent ? (
-            <section className="reserve-phone reserve-sent" role="status">
-              <div>
-                <span className="reserve-sent-mark" aria-hidden="true" />
-                <h2>Ukázka uložena<span>.</span></h2>
-                {plan.frequency && <p>{bookingMethods.find(item => item.id === method).label}</p>}
-                <p>{plan.service.name} · {sent.date.split('-').reverse().join('. ')} v {sent.time}</p>
-                <p>{estimateLabel(plan)} {formatPrice(plan.total)}</p>
-                <p>Testovací žádost nevytváří skutečnou rezervaci.</p>
-                {fromAccount ? <a className="text-link" href="/ucet#zakazky">Moje zakázky</a> :
-                  <a className="text-link" href="/">Zpět na úvod</a>}
-              </div>
-              <ContactDetails />
-            </section>
-          ) : <>
-            <Quote plan={plan} update={update} busy={busy} />
-            <div hidden={method === 'telefon'}>
-              <WebBooking fromAccount={fromAccount} plan={plan} update={update} busy={busy} onBusy={setBusy}
-                onSent={result => {
-                  animateChange('swap', () => setSent(result),
-                    () => document.getElementById('reserve-content')?.scrollIntoView())
-                }} />
-            </div>
-          </>}
-        </div>
+      <div id="reserve-content" className="reserve-body wrap">
+        {sent ? <Sent sent={sent} plan={plan} method={method} fromAccount={fromAccount} /> : (
+          <Suspense fallback={<div className="reserve-grid"><div className="reserve-main">{options}<p className="reserve-part" role="status">Načítám rezervaci…</p></div></div>}>
+            <Form plan={plan} update={update} busy={busy} onBusy={setBusy}
+              onSent={result => {
+                animateChange('swap', () => setSent(result),
+                  () => document.getElementById('reserve-content')?.scrollIntoView())
+              }}>{options}</Form>
+          </Suspense>
+        )}
+        <ContactDetails />
       </div>
     </main>
   )

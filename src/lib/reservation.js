@@ -8,10 +8,10 @@ export const presets = [
 ]
 
 export const bookingMethods = [
-  { id: 'web', label: 'Přes web', description: 'Vyberte péči a navrhněte termín.' },
-  { id: 'telefon', label: 'Po telefonu', description: 'Ukázka telefonické domluvy.' },
-  { id: 'dlouhodobe', label: 'Dlouhodobá péče', description: 'Pravidelné návštěvy vozu.' },
-  { id: 'firma', label: 'Firemní spolupráce', description: 'Péče o firemní vozy.' },
+  { id: 'web', label: 'Přes web', description: 'Sestavte si péči a navrhněte termín.' },
+  { id: 'telefon', label: 'Po telefonu', description: 'Spočítejte si odhad a domluvte se po telefonu.' },
+  { id: 'dlouhodobe', label: 'Dlouhodobá péče', description: 'Zvolte, jak často se má vůz vracet, a vyberte první termín.' },
+  { id: 'firma', label: 'Firemní spolupráce', description: 'Domluvte péči o firemní vozy a vyberte první termín.' },
 ]
 
 export const frequencies = [
@@ -110,6 +110,10 @@ const options = {
 
 export function extraCost(choices) {
   return choices.reduce((sum, choice) => sum + choice.price, 0)
+}
+
+export function itemCount(count) {
+  return count + (count === 1 ? ' položka' : count > 1 && count < 5 ? ' položky' : ' položek')
 }
 
 export function formatPrice(amount) {

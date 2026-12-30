@@ -72,12 +72,18 @@ export default function AccountBookingForm(props) {
 
   if (account) return <BookingForm {...props} account={account} onSubmit={submit} />
   return (
-    <section className="reserve-options" id="termin" tabIndex={-1}>
-      <p role="status">{error || 'Načítám garáž…'}</p>
-      {error && <div className="reserve-retry">
-        <a className="button-primary" href="/ucet#garaz">Do mého účtu</a>
-        <a className="text-link" href={'/rezervace?' + reservationParams(props.plan)}>Rezervovat bez účtu</a>
-      </div>}
-    </section>
+    <div className="reserve-grid">
+      <div className="reserve-main">
+        {props.children}
+      </div>
+      {props.plan.method !== 'telefon' && <aside className="reserve-sheet reserve-gate" aria-label="Rezervace z garáže">
+        <h2>Vaše garáž<span>.</span></h2>
+        <p role="status">{error || 'Načítám garáž…'}</p>
+        {error && <>
+          <a className="button-primary" href="/ucet#garaz">Do mého účtu</a>
+          <a className="text-link" href={'/rezervace?' + reservationParams(props.plan)}>Rezervovat bez účtu</a>
+        </>}
+      </aside>}
+    </div>
   )
 }

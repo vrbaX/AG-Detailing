@@ -22,7 +22,7 @@ export const shopDay = (instant = new Date()) => shopDate.format(instant)
 export const dayLabel = (key) => dayFormat.format(parseKey(key))
 export const monthLabel = (key) => monthFormat.format(parseKey(key))
 export const shortDayLabel = (key) => shortDayFormat.format(parseKey(key))
-export const shortDate = (key) => `${Number(key.slice(8))}. ${Number(key.slice(5, 7))}.`
+export const shortDate = (key) => `${Number(key.slice(8))}.\u00a0${Number(key.slice(5, 7))}.`
 export const weekday = (key) => (parseKey(key).getUTCDay() + 6) % 7
 
 export function shiftDay(key, amount) {
