@@ -41,10 +41,20 @@ Keep red concentrated around the next action. Use pearl for readable labels and 
 
 ## Checks
 
-Run `npm install`, `npm run dev` and `npm run build`. Test narrow phones, tablet and desktop. Check keyboard navigation, the mobile menu, carousel, calculator, FAQ, /ucet and /ucet?rezervace=1. Verify reduced motion and that content remains readable without animation.
+Run `npm install`, then `node --test` and `npm run build` before every delivery. Both must pass. There is no `npm test` script. Add or update a test in `tests/` when changing logic in `src/lib/`.
+
+Use `npm run dev` for visual checks. Test narrow phones, tablet and desktop. Check keyboard navigation, the mobile menu, carousel, calculator, FAQ, /ucet and /ucet?rezervace=1. Verify reduced motion and that content remains readable without animation.
 
 Follow README.md for Supabase configuration. Keep secrets out of the frontend and Git. Report which authenticated flows could not be tested when no backend is configured.
 
+## Database changes
+
+- Put each schema change in a new file, `supabase/migrations/<YYYYMMDDHHMMSS>_<snake_case_name>.sql`. Use the full timestamp: older files share date-only prefixes, so never replay the whole directory. Do not edit or rename existing migrations.
+- Treat `supabase/schema.sql` as the bootstrap that runs before the migrations. Do not copy new migrations into it. Add each new file to the ordered list in README.md and update the step for existing installations.
+- Wrap migrations in a transaction. Keep Row Level Security, role checks and explicit grants intact, and keep the `ag_*_private` schemas outside the Data API.
+- Cover changes to access rules or database functions with a file in `supabase/tests/`. Run those files with `psql -v ON_ERROR_STOP=1 -f <path>` only on a disposable migrated database. Report them as not run when none is available.
+- Never apply a migration to the live Supabase project without the owner's explicit approval.
+
 ## Delivery
 
-Always merge completed, tested changes into `main`, push to GitHub and verify the remote branch. Preserve concurrent changes and never force-push to `main`.
+Work on a branch, push it to GitHub and open a pull request into `main` for the owner to review. Verify the remote branch and list the checks you ran and any you could not. Do not merge or push to `main` unless the owner asks. Preserve concurrent changes and never force-push to `main`.
