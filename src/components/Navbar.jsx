@@ -1,18 +1,32 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { UserRound } from 'lucide-react'
 
 const navigation = [
   ['top', 'Úvod'], ['sluzby', 'Služby'], ['cena', 'Ceník'], ['faq', 'FAQ'], ['kontakt', 'Kontakt'],
 ]
 
+const slashes = ['M47 29 59 3h7L54 29z', 'M58 29 70 3h4L62 29z']
+let entered = false
+
+// On hover the slashes run through the letters like a reflection and land back
+// in place. Each one has a twin waiting below, so leaving plays it in reverse.
 export function Brand({ href = '#top' }) {
+  const id = useId()
+  const [entrance] = useState(() => !entered)
+  useEffect(() => { entered = true }, [])
+  const letters = <text x="1" y="28" fontFamily="Anton,sans-serif" fontSize="31" letterSpacing="1.5">AG</text>
   return (
-    <a href={href} className="brand" aria-label="AG Detailing – úvod">
+    <a href={href} className="brand" data-entrance={entrance || undefined} aria-label="AG Detailing – úvod">
       <svg viewBox="0 0 78 32" width="74" aria-hidden="true">
-        <text x="1" y="28" fill="currentColor" fontFamily="Anton,sans-serif" fontSize="31" letterSpacing="1.5">AG</text>
-        <path fill="var(--rosso)" d="M47 29 59 3h7L54 29zm11 0L70 3h4L62 29z"/>
+        <clipPath id={id + 'letters'}>{letters}</clipPath>
+        <clipPath id={id + 'slashes'}><path d="M40 3h38v26H40z" /></clipPath>
+        <g className="brand-letters" fill="currentColor">{letters}</g>
+        <g clipPath={`url(#${id}letters)`}><path className="brand-shine" d={slashes.join('')} /></g>
+        <g clipPath={`url(#${id}slashes)`}>
+          {slashes.map(d => <g className="brand-slash" key={d}><path d={d} /><path d={d} /></g>)}
+        </g>
       </svg>
-      Detailing
+      <span>Detailing</span>
     </a>
   )
 }

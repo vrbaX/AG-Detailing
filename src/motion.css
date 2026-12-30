@@ -15,7 +15,32 @@ dialog:not([open]) { pointer-events:none }
   background:var(--rosso); box-shadow:17px 0 var(--rosso),34px 0 var(--rosso);
 }
 
+/* Logo. Offsets follow the slant of the slashes, 12 across for every 26 up. */
+.brand-shine, .brand-slash { fill:var(--rosso) }
+.brand-shine { transform:translateX(-76px) }
+.brand-slash path + path { transform:translate(-18px,39px) }
+
 @media (prefers-reduced-motion:no-preference) {
+  .brand svg, .brand span { transition:transform .2s var(--ease) }
+  .brand-shine { transition:transform .26s cubic-bezier(.4,0,.6,1) }
+  .brand-slash path { transition:transform .26s .08s var(--ease) }
+  .brand-slash + .brand-slash path { transition-delay:.13s }
+  .brand:focus-visible .brand-shine { transform:none }
+  .brand:focus-visible .brand-slash path { transform:translate(18px,-39px) }
+  .brand:focus-visible .brand-slash path + path { transform:none }
+  @media (hover:hover) {
+    .brand:hover .brand-shine { transform:none }
+    .brand:hover .brand-slash path { transform:translate(18px,-39px) }
+    .brand:hover .brand-slash path + path { transform:none }
+    .brand:hover span { transform:translateX(4px) }
+  }
+  .brand:active svg { transform:scale(.95) }
+
+  .brand[data-entrance] .brand-letters { animation:brand-rise .42s .06s var(--ease) backwards }
+  .brand[data-entrance] .brand-slash { animation:brand-slash .4s .2s var(--ease) backwards }
+  .brand[data-entrance] .brand-slash + .brand-slash { animation-delay:.27s }
+  .brand[data-entrance] span { animation:fade-in .4s .3s backwards }
+
   .fold {
     transition:grid-template-rows var(--motion-close) var(--ease), opacity .2s;
   }
@@ -128,3 +153,5 @@ dialog:not([open]) { pointer-events:none }
 @keyframes nudge { 25% { transform:translateX(-4px) } 60% { transform:translateX(3px) } }
 @keyframes fill { from { transform:translateX(-100%) } to { transform:translateX(-6%) } }
 @keyframes drift { from { scale:1.07; translate:0 -2.5% } to { scale:1.07; translate:0 2.5% } }
+@keyframes brand-rise { from { transform:translateY(32px) } }
+@keyframes brand-slash { from { transform:translate(-12px,26px) } }
