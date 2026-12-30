@@ -21,25 +21,32 @@ dialog:not([open]) { pointer-events:none }
 .brand-slash path + path { transform:translate(-18px,39px) }
 
 @media (prefers-reduced-motion:no-preference) {
-  .brand svg, .brand span { transition:transform .2s var(--ease) }
+  .brand svg { transition:transform .2s var(--ease) }
+  /* Hard stops draw both slashes at their own slant, parked left of the word. */
+  .brand span {
+    background:linear-gradient(115deg, currentColor 46%, var(--rosso) 46% 50.5%, currentColor 50.5% 52%, var(--rosso) 52% 54%, currentColor 54%) 100% 0 / 300% 100%;
+    background-clip:text; -webkit-text-fill-color:transparent;
+    transition:background-position .26s .16s cubic-bezier(.4,0,.6,1);
+  }
   .brand-shine { transition:transform .26s cubic-bezier(.4,0,.6,1) }
   .brand-slash path { transition:transform .26s .08s var(--ease) }
   .brand-slash + .brand-slash path { transition-delay:.13s }
   .brand:focus-visible .brand-shine { transform:none }
+  .brand:focus-visible span { background-position:0 0 }
   .brand:focus-visible .brand-slash path { transform:translate(18px,-39px) }
   .brand:focus-visible .brand-slash path + path { transform:none }
   @media (hover:hover) {
     .brand:hover .brand-shine { transform:none }
     .brand:hover .brand-slash path { transform:translate(18px,-39px) }
     .brand:hover .brand-slash path + path { transform:none }
-    .brand:hover span { transform:translateX(4px) }
+    .brand:hover span { background-position:0 0 }
   }
   .brand:active svg { transform:scale(.95) }
 
   .brand[data-entrance] .brand-letters { animation:brand-rise .42s .06s var(--ease) backwards }
   .brand[data-entrance] .brand-slash { animation:brand-slash .4s .2s var(--ease) backwards }
   .brand[data-entrance] .brand-slash + .brand-slash { animation-delay:.27s }
-  .brand[data-entrance] span { animation:fade-in .4s .3s backwards }
+  .brand[data-entrance] span { animation:brand-wipe .42s .34s var(--ease) backwards }
 
   .fold {
     transition:grid-template-rows var(--motion-close) var(--ease), opacity .2s;
@@ -154,4 +161,8 @@ dialog:not([open]) { pointer-events:none }
 @keyframes fill { from { transform:translateX(-100%) } to { transform:translateX(-6%) } }
 @keyframes drift { from { scale:1.07; translate:0 -2.5% } to { scale:1.07; translate:0 2.5% } }
 @keyframes brand-rise { from { transform:translateY(32px) } }
+@keyframes brand-wipe {
+  from { clip-path:polygon(0 0, 0 0, -10px 100%, -10px 100%) }
+  to { clip-path:polygon(0 0, calc(100% + 10px) 0, 100% 100%, -10px 100%) }
+}
 @keyframes brand-slash { from { transform:translate(-12px,26px) } }
