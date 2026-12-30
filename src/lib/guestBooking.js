@@ -8,7 +8,7 @@ export function guestRequest(plan, fields) {
     p_name: fields.name.trim(),
     p_phone: fields.phone.trim(),
     p_email: fields.email.trim() || null,
-    p_vehicle: fields.vehicle.trim() || null,
+    p_vehicle: fields.vehicle?.trim() || null,
     p_note: [partnershipSummary(plan, fields), planSummary(plan), fields.note.trim()].filter(Boolean).join('\n'),
   }
 }

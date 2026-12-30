@@ -5,7 +5,7 @@ import BookingForm from './BookingForm'
 import { contact } from '../contact'
 import { animateChange } from '../lib/navigation'
 import { quoteParams, services, vehicleSizes, conditions } from '../lib/calculator'
-import { bookingMethods, estimateLabel, extraCost, formatPrice, itemCount, presets, readReservation, reservationParams } from '../lib/reservation'
+import { bookingMethods, estimateLabel, extraCost, formatPrice, hasEstimate, itemCount, presets, readReservation, reservationParams } from '../lib/reservation'
 import { shortDayLabel } from '../lib/reservationCalendar'
 import '../reservation.css'
 
@@ -43,10 +43,11 @@ function Choice({ legend, name, items, value, onChange }) {
 }
 
 function CarAndService({ plan, update, busy }) {
+  const title = hasEstimate(plan) ? 'Služba a vůz' : 'Služba'
   return (
     <fieldset className="reserve-part" disabled={busy}>
-      <legend className="sr-only">Služba a vůz</legend>
-      <h2>Služba a vůz<span>.</span></h2>
+      <legend className="sr-only">{title}</legend>
+      <h2>{title}<span>.</span></h2>
       <div className="reserve-services" role="radiogroup" aria-label="Služba">
         {services.map((service, index) => (
           <label key={service.id}>
@@ -57,10 +58,10 @@ function CarAndService({ plan, update, busy }) {
           </label>
         ))}
       </div>
-      <div className="reserve-car">
+      {hasEstimate(plan) && <div className="reserve-car">
         <Choice legend="Velikost vozu" name="size" items={vehicleSizes} value={plan.vehicle} onChange={vehicle => update({ vehicle })} />
         <Choice legend="Stav vozu" name="condition" items={conditions} value={plan.condition} onChange={condition => update({ condition })} />
-      </div>
+      </div>}
     </fieldset>
   )
 }
@@ -137,9 +138,9 @@ function Sent({ sent, plan, method, fromAccount }) {
       <h2>Ukázka uložena<span>.</span></h2>
       <p className="reserve-sent-date">{shortDayLabel(sent.date)} v {sent.time.replace(/^0/, '')}</p>
       <dl>
-        {plan.frequency && <div><dt>Spolupráce</dt><dd>{bookingMethods.find(item => item.id === method).label}</dd></div>}
+        {(plan.frequency || !hasEstimate(plan)) && <div><dt>Spolupráce</dt><dd>{bookingMethods.find(item => item.id === method).label}</dd></div>}
         <div><dt>Služba</dt><dd>{plan.service.name}</dd></div>
-        <div><dt>{estimateLabel(plan)}</dt><dd>{formatPrice(plan.total)}</dd></div>
+        {hasEstimate(plan) && <div><dt>{estimateLabel(plan)}</dt><dd>{formatPrice(plan.total)}</dd></div>}
       </dl>
       <p>Testovací žádost nevytváří skutečnou rezervaci.</p>
       {fromAccount ? <a className="text-link" href="/ucet#zakazky">Moje zakázky</a> :
@@ -188,7 +189,7 @@ export default function ReservationPage() {
   const Form = fromAccount ? AccountBookingForm : BookingForm
   const options = <>
     <CarAndService plan={plan} update={update} busy={busy} />
-    {method === 'telefon' ? <PhoneBooking /> : <CareOptions plan={plan} update={update} busy={busy} />}
+    {method === 'telefon' ? <PhoneBooking /> : hasEstimate(plan) && <CareOptions plan={plan} update={update} busy={busy} />}
   </>
 
   return (

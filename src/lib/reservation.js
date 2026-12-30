@@ -11,11 +11,10 @@ export const bookingMethods = [
   { id: 'web', label: 'Přes web', description: 'Sestavte si péči a navrhněte termín.' },
   { id: 'telefon', label: 'Po telefonu', description: 'Spočítejte si odhad a domluvte se po telefonu.' },
   { id: 'dlouhodobe', label: 'Dlouhodobá péče', description: 'Zvolte, jak často se má vůz vracet, a vyberte první termín.' },
-  { id: 'firma', label: 'Firemní spolupráce', description: 'Domluvte péči o firemní vozy a vyberte první termín.' },
+  { id: 'firma', label: 'Firemní spolupráce', description: 'Vyberte službu, první termín a nechte nám kontakt. Rozsah a cenu domluvíme podle vašich vozů.' },
 ]
 
 export const frequencies = [
-  { id: 'jednou', label: 'Jednorázově', months: 0 },
   { id: 'mesic', label: '1× za měsíc', months: 1 },
   { id: 'dva-mesice', label: '1× za 2 měsíce', months: 2 },
   { id: 'ctvrtleti', label: '1× za 3 měsíce', months: 3 },
@@ -26,18 +25,21 @@ export const frequencies = [
 export const timeSlots = Array.from({ length: 9 }, (_, index) => String(index + 8).padStart(2, '0') + ':00')
 
 export function frequenciesFor(method) {
-  if (method === 'firma') return frequencies
-  return method === 'dlouhodobe' ? frequencies.filter(item => item.months) : []
+  return method === 'dlouhodobe' ? frequencies : []
+}
+
+// Companies agree on scope and price in person, so their form skips the calculator.
+export function hasEstimate({ method }) {
+  return method !== 'firma'
 }
 
 export function estimateLabel({ method }) {
-  if (method === 'dlouhodobe') return 'Odhad za návštěvu'
-  return method === 'firma' ? 'Odhad za vůz' : 'Odhad celkem'
+  return method === 'dlouhodobe' ? 'Odhad za návštěvu' : 'Odhad celkem'
 }
 
 // The database accepts notes up to 1200 characters, including the summary lines.
 export function noteLimit({ method }) {
-  return method === 'dlouhodobe' || method === 'firma' ? 450 : 700
+  return method === 'dlouhodobe' ? 450 : 700
 }
 
 // Saved volby URLs use array indices. Append new choices without reordering old ones.
@@ -149,6 +151,7 @@ export function reservationParams(plan) {
 }
 
 export function planSummary(plan) {
+  if (!hasEstimate(plan)) return ''
   return [
     plan.service.name,
     plan.vehicle.label,
@@ -161,15 +164,8 @@ export function planSummary(plan) {
 
 // First line of the note, so staff see the kind of cooperation right away.
 export function partnershipSummary(plan, fields) {
+  const { label } = bookingMethods.find(item => item.id === plan.method) || {}
+  if (plan.method === 'firma') return label + ' · ' + fields.company.trim()
   const frequency = frequenciesFor(plan.method).find(item => item.id === plan.frequency)
-  if (!frequency) return ''
-  return [
-    bookingMethods.find(item => item.id === plan.method).label,
-    frequency.label,
-    ...(plan.method === 'firma' ? [
-      fields.company.trim(),
-      fields.companyId?.trim() && 'IČO ' + fields.companyId.trim(),
-      'počet vozů ' + Number(fields.fleet),
-    ] : []),
-  ].filter(Boolean).join(' · ')
+  return frequency ? label + ' · ' + frequency.label : ''
 }
