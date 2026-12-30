@@ -126,9 +126,6 @@ dialog:not([open]) { pointer-events:none }
   .hero-art[data-lit=false] .photo-studio { opacity:0 }
   .hero-art[data-lit=true] .photo-studio:first-child { animation:studio-on .65s .4s cubic-bezier(.4,0,.3,1) backwards }
   .hero-art[data-lit=true] .hero-lights { animation:lights-on 1.05s linear }
-
-  /* The first wash runs long enough to follow. After that the edge keeps up with the hand. */
-  .wash-stage[data-seen=true] { animation:wash .65s var(--ease) backwards }
   .section-top:has(.section-heading.is-visible)::after { animation:sweep .65s .1s var(--ease) backwards }
   .price-row:nth-child(2), .staff-booking:nth-child(2), .staff-team-row:nth-child(2) { animation-delay:.05s }
   .price-row:nth-child(3), .staff-booking:nth-child(3), .staff-team-row:nth-child(3) { animation-delay:.1s }
@@ -178,7 +175,6 @@ dialog:not([open]) { pointer-events:none }
 @keyframes slash-open { from { clip-path:polygon(var(--lean) 0, var(--lean) 0, 0 100%, 0 100%) } }
 @keyframes studio-on { from { opacity:.1 } }
 @keyframes lights-on { from { opacity:0 } 30%,70% { opacity:1 } to { opacity:0 } }
-@keyframes wash { from { --cut:100 } }
 @keyframes sweep { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
 @keyframes nudge { 25% { transform:translateX(-4px) } 60% { transform:translateX(3px) } }
 @keyframes fill { from { transform:translateX(-100%) } to { transform:translateX(-6%) } }

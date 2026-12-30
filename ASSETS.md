@@ -10,8 +10,6 @@ The current eight WebP files were generated for this demo with OpenAI image gene
 | `polish.webp` | New two-handed polishing scene |
 | `service-0.webp` through `service-3.webp` | Four new illustrations of stitching, foam, polishing and water beads |
 | `studio-lights.webp` | Headlights cut from `studio.webp` on the same canvas, for the hero entrance |
-| `wash-after.webp` | Crop of `garage.webp` |
-| `wash-before.webp` | The same crop with dust and splashes drawn by a script. It illustrates dirt and does not show a real vehicle before a job |
 | `carbon.svg`, `tread.svg` | Geometric patterns drawn here using basic SVG shapes |
 
 The header mark in `src/components/Navbar.jsx` uses Anton lettering and two slashes. No third-party logo file is embedded. The brand name still needs separate trademark clearance before commercial use. Retain the source images and the applicable generation terms with the project records. Do not reuse the previous images without first documenting rights and permissions.

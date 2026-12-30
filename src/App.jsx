@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Navbar, { Brand } from './components/Navbar'
 import Hero from './components/Hero'
-import WashCompare from './components/WashCompare'
 import { RollingNumber } from './components/Motion'
 import { loadAccount, useNavigation } from './lib/navigation'
 import { ContactDetails } from './components/ContactDetails'
@@ -123,8 +122,6 @@ function LandingPage() {
           ))}
         </div>
       </section>
-
-      <WashCompare onEstimate={() => changeQuote({ serviceId: 'exterior' })} />
 
       <section id="cena" className="block-section contrast">
         <div className="wrap pricing-layout">
