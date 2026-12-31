@@ -2,10 +2,15 @@ import { useMemo, useState } from 'react'
 import RoleDemotionDialog from './RoleDemotionDialog'
 import ReservationCloseDialog from './ReservationCloseDialog'
 import CompanyInquiries from './CompanyInquiries'
+import ReservationCalendar from './ReservationCalendar'
 import { Appear, Presence, RollingNumber } from './Motion'
 import { useGlide } from '../lib/motion'
 import { animateChange } from '../lib/navigation'
 import { nextJobAction, statusLabels as labels } from '../lib/bookingStatus'
+import { groupJobsByDay, relativeDay } from '../lib/dayPlan'
+import { displayTime } from '../lib/reservationCalendar'
+import { customerAsks, formatPhone, needsConsent, requestLabels } from '../lib/bookingRequests'
+import { StaffMessage, StaffRequest } from './BookingRequest'
 
 const statuses = Object.keys(labels)
 const roleLabels = { customer: 'Zákazník', employee: 'Zaměstnanec', admin: 'Admin' }
@@ -26,17 +31,33 @@ function JobCard({
   employees,
   updates = [],
   profile,
+  day,
+  open,
+  onToggle,
   busy,
   refreshing,
   onStatusChange,
   onClaim,
   onAssign,
   onReschedule,
+  request,
+  selfService,
+  onAnswer,
+  onRelease,
+  onMessage,
 }) {
   const admin = profile.role === 'admin'
-  const next = nextJobAction(booking, profile)
+  // The customer's request comes before the next step.
+  const asks = customerAsks(request)
+  const next = asks ? null : nextJobAction(booking, profile)
+  const mine = booking.assigned_employee_id === profile.id
+  const canMessage = selfService && booking.customer_id && (admin || mine)
+  const canRelease = selfService && !admin && mine && booking.status === 'confirmed'
   const closed = isClosed(booking)
   const canClaim = profile.role === 'employee' && booking.status === 'confirmed' && !booking.assigned_employee_id
+  const rescheduledMine = !admin && booking.status === 'rescheduled' && booking.assigned_employee_id === profile.id
+  const phone = booking.guest_phone || customer?.phone
+  const email = booking.guest_email || customer?.email
   const [showDateEditor, setShowDateEditor] = useState(false)
   const [savingDate, setSavingDate] = useState(false)
   const [closeRequest, setCloseRequest] = useState(null)
@@ -56,6 +77,8 @@ function JobCard({
       employees.find((person) => person.id === booking.assigned_employee_id)?.full_name ||
       'Zaměstnanec – profil se načítá'
     : null
+  const assignment = assignedEmployeeName ||
+    (!closed && !['pending', 'confirmed'].includes(booking.status) ? 'Ve správě administrátora' : closed ? '' : 'Bez přiřazení')
   async function saveReschedule() {
     setSavingDate(true)
     const saved = await onReschedule(booking.id, newDate, newTime)
@@ -70,45 +93,22 @@ function JobCard({
   const [newDate, setNewDate] = useState(toDateInput(initialDate))
   const [newTime, setNewTime] = useState(toTimeInput(initialDate))
   return (
-    <article className="staff-booking staff-job-card" id={`zakazka-${booking.id}`} tabIndex={-1} aria-labelledby={`vozidlo-${booking.id}`}>
+    <article className="staff-booking staff-job-card" id={`zakazka-${booking.id}`} tabIndex={-1} aria-labelledby={`vozidlo-${booking.id}`} data-status={booking.status}>
+      <p className="staff-booking-when">
+        <time dateTime={booking.start_at}>{displayTime(booking.start_at, day) || 'Bez termínu'}</time>
+        {booking.estimated_end_at && <small>do {displayTime(booking.estimated_end_at, day)}</small>}
+      </p>
       <div className="staff-booking-main">
-        <div className="staff-booking-heading">
-          <span key={booking.status} className={`staff-status status-${booking.status}`}>{labels[booking.status] || booking.status}</span>
-          <span className="staff-booking-id">#{booking.id.slice(0, 8).toUpperCase()}</span>
-        </div>
-        <h3 id={`vozidlo-${booking.id}`}>{vehicleName(booking, vehicle)}</h3>
-        <div className="staff-booking-meta">
-          <span>{customer?.full_name || booking.guest_name || 'Zákazník'}</span>
-          {booking.guest_phone && <a className="contact-link" href={`tel:${booking.guest_phone}`}>{booking.guest_phone}</a>}
-          {booking.guest_email && <a className="contact-link" href={`mailto:${encodeURIComponent(booking.guest_email).replace('%40', '@')}`}>{booking.guest_email}</a>}
-          {customer?.phone && <span>{customer.phone}</span>}
-          <span>{service?.name || 'Služba'}</span>
-        </div>
-        <div className="staff-booking-times">
-          <span>
-            Přistavení <b>{date(booking.start_at)}</b>
-          </span>
-          <span>
-            Odhad dokončení <b>{date(booking.estimated_end_at)}</b>
-          </span>
-        </div>
-        {booking.customer_note && <p className="staff-booking-note">Poznámka zákazníka · {booking.customer_note}</p>}
-        <p className="staff-assignment-line">
-          {booking.assigned_employee_id ? `Přiřazeno: ${assignedEmployeeName}` :
-            admin && !closed && !['pending', 'confirmed'].includes(booking.status) ? 'Ve správě administrátora' : 'Zatím nepřiřazeno'}
-        </p>
-        {lastDateChange && (
-          <div className="staff-date-change">
-            <span>
-              <b>Poslední změna termínu</b>
-              <small>
-                {date(lastDateChange.created_at)} · {lastDateChange.message}
-              </small>
-            </span>
-          </div>
-        )}
+        <h4 id={`vozidlo-${booking.id}`}>{vehicleName(booking, vehicle)}</h4>
+        <p>{service?.name || 'Služba'}</p>
+        <p>{customer?.full_name || booking.guest_name || 'Zákazník'}</p>
       </div>
-      <div className="staff-booking-controls">
+      <div className="staff-booking-state">
+        <span key={booking.status} className={`staff-status status-${booking.status}`}>{labels[booking.status] || booking.status}</span>
+        {admin && <small key={booking.assigned_employee_id || 'none'}>{assignment}</small>}
+        {needsConsent(request) && <small className="staff-booking-waiting">{requestLabels.new_date}</small>}
+      </div>
+      <div className="staff-booking-actions">
         {next && (
           <button
             className="account-submit"
@@ -124,6 +124,30 @@ function JobCard({
             Převzít zakázku
           </button>
         )}
+        {!admin && booking.status === 'pending' && (
+          <span className="staff-job-locked">Čeká na potvrzení administrátorem</span>
+        )}
+        <button type="button" className="account-outline-button" aria-expanded={open} aria-controls={`detail-${booking.id}`}
+          aria-label={`${open ? 'Skrýt detail' : 'Detail'}: ${vehicleName(booking, vehicle)}`} onClick={onToggle}>
+          {open ? 'Skrýt detail' : 'Detail'}
+        </button>
+      </div>
+      <StaffRequest request={request} admin={admin} busy={busy || refreshing} onAnswer={onAnswer}
+        onCancel={(asked, trigger) => setCloseRequest({ status: 'cancelled', previousStatus: booking.status, trigger, asked })} />
+      <Appear when={open}><div className="staff-booking-detail" id={`detail-${booking.id}`}>
+        <dl>
+          <div><dt>Číslo zakázky</dt><dd>#{booking.id.slice(0, 8).toUpperCase()}</dd></div>
+          {vehicle?.registration && <div><dt>SPZ</dt><dd>{vehicle.registration}</dd></div>}
+          {phone && <div><dt>Telefon</dt><dd><a className="contact-link" href={`tel:${phone.replace(/\s/g, '')}`}>{formatPhone(phone)}</a></dd></div>}
+          {email && <div><dt>E-mail</dt><dd><a className="contact-link" href={`mailto:${encodeURIComponent(email).replace('%40', '@')}`}>{email}</a></dd></div>}
+          <div><dt>Přistavení</dt><dd>{date(booking.start_at, 'Europe/Prague')}</dd></div>
+          <div><dt>Odhad dokončení</dt><dd>{date(booking.estimated_end_at, 'Europe/Prague')}</dd></div>
+          {booking.customer_note && <div className="staff-booking-note"><dt>Poznámka zákazníka</dt><dd>{booking.customer_note}</dd></div>}
+          {lastDateChange && <div className="staff-booking-note"><dt>Poslední změna termínu</dt>
+            <dd>{lastDateChange.message} <small>{date(lastDateChange.created_at, 'Europe/Prague')}</small>
+              {request?.last.kind === 'new_date' && request.last.state === 'accepted' && <small>Zákazník nový termín přijal.</small>}</dd></div>}
+        </dl>
+        {(admin || rescheduledMine || canMessage || canRelease) && <div className="staff-booking-controls">
         {admin && (
           <>
             {!closed && employees.length > 0 && (
@@ -201,14 +225,14 @@ function JobCard({
                     <button className="account-submit" disabled={busy}>
                       {savingDate ? 'Ukládám…' : 'Uložit nový termín'}
                     </button>
-                    <small>Délka služby a časová rezerva se přepočítají automaticky.</small>
+                    <small>Délka služby a časová rezerva se přepočítají automaticky.{selfService && booking.customer_id && ' Zákazník nový termín potvrdí ve svém účtu.'}</small>
                   </form>
                 </Appear>
               </div>
             )}
           </>
         )}
-        {!admin && booking.status === 'rescheduled' && booking.assigned_employee_id === profile.id && (
+        {rescheduledMine && (
           <label>
             Stav po změně termínu
             <select value={booking.status} disabled={busy} onChange={(e) => onStatusChange(booking, e.target.value)}>
@@ -220,10 +244,10 @@ function JobCard({
             </select>
           </label>
         )}
-        {!admin && booking.status === 'pending' && (
-          <span className="staff-job-locked">Čeká na potvrzení administrátorem</span>
-        )}
-      </div>
+        {canMessage && <StaffMessage busy={busy} onSend={(text) => onMessage(booking.id, text)} />}
+        {canRelease && <button type="button" className="account-outline-button" disabled={busy} onClick={() => onRelease(booking.id)}>Vrátit do nabídky</button>}
+        </div>}
+      </div></Appear>
       <Presence value={admin && closeRequest}>{(request, open) => (
         <ReservationCloseDialog
           request={request}
@@ -234,7 +258,9 @@ function JobCard({
           onDismiss={() => setCloseRequest(null)}
           onConfirm={() => {
             setCloseRequest(null)
-            if (!busy && !refreshing && booking.status === request.previousStatus) onStatusChange(booking, request.status)
+            if (busy || refreshing || booking.status !== request.previousStatus) return
+            if (request.asked) onAnswer(request.asked, true)
+            else onStatusChange(booking, request.status)
           }}
         />
       )}</Presence>
@@ -243,7 +269,6 @@ function JobCard({
 }
 
 export default function StaffDashboard({
-  children,
   profile,
   bookings,
   vehicles,
@@ -261,6 +286,12 @@ export default function StaffDashboard({
   onRefresh,
   loading,
   onRoleChange,
+  loadMonth,
+  calendarRevision,
+  requests,
+  onAnswer,
+  onRelease,
+  onMessage,
 }) {
   const admin = profile?.role === 'admin'
   const [searchTerm, setSearchTerm] = useState('')
@@ -268,6 +299,7 @@ export default function StaffDashboard({
   const [queueChoice, setQueueChoice] = useState(null)
   const [roleNotice, setRoleNotice] = useState(null)
   const [demotion, setDemotion] = useState(null)
+  const [opened, setOpened] = useState(() => new Set())
   const queueList = useGlide()
   const teamList = useGlide()
   const openAssignments = useMemo(() => {
@@ -337,19 +369,20 @@ export default function StaffDashboard({
   const visibleTeam = normalizedSearch ? filteredTeam : team.filter((person) => person.role !== 'admin')
   const mineOpen = mine.filter((b) => !isClosed(b))
   const mineClosed = mine.filter(isClosed)
-  const pending = bookings.filter((b) => b.status === 'pending')
-  const active = bookings.filter((b) => !isClosed(b) && b.status !== 'pending')
+  const needsAnswer = (b) => !isClosed(b) && (b.status === 'pending' || customerAsks(requests?.get(b.id)))
+  const pending = bookings.filter(needsAnswer)
+  const active = bookings.filter((b) => !isClosed(b) && !needsAnswer(b))
   const priority = admin ? pending[0] || active[0] : mineOpen[0] || available[0]
   const priorityVehicle = priority && vehicles.find((v) => v.id === priority.vehicle_id)
   const priorityService = priority && services.find((s) => s.id === priority.service_id)
   const priorityTitle = admin
-    ? (pending.length ? 'Žádost k potvrzení' : 'Další otevřená zakázka')
+    ? (pending.length ? 'Žádost k vyřízení' : 'Další otevřená zakázka')
     : (mineOpen.length ? 'Vaše další zakázka' : 'Zakázka k převzetí')
   // Each queue is derived from the same authorized rows as the original workspace.
   const groups = admin ? [
     { id: 'all', label: 'Všechny', jobs: filteredBookings, empty: 'Zatím tu nejsou žádné zakázky.', hint: 'Nové rezervace zákazníků se zobrazí automaticky.' },
-    { id: 'pending', label: 'K potvrzení', jobs: filteredBookings.filter((b) => b.status === 'pending'), empty: 'Žádná žádost nečeká na potvrzení.', hint: 'Potvrzené termíny najdete mezi otevřenými zakázkami.' },
-    { id: 'active', label: 'Otevřené', jobs: filteredBookings.filter((b) => !isClosed(b) && b.status !== 'pending'), empty: 'Žádné otevřené zakázky.', hint: 'Po potvrzení žádosti zde můžete přiřadit zaměstnance a sledovat průběh práce.' },
+    { id: 'pending', label: 'K vyřízení', jobs: filteredBookings.filter(needsAnswer), empty: 'Žádná žádost nečeká na vyřízení.', hint: 'Potvrzené termíny najdete mezi otevřenými zakázkami.' },
+    { id: 'active', label: 'Otevřené', jobs: filteredBookings.filter((b) => !isClosed(b) && !needsAnswer(b)), empty: 'Žádné otevřené zakázky.', hint: 'Po potvrzení žádosti zde můžete přiřadit zaměstnance a sledovat průběh práce.' },
     { id: 'history', label: 'Historie', jobs: filteredBookings.filter(isClosed), empty: 'Historie je zatím prázdná.', hint: 'Sem se ukládají dokončené a zrušené zakázky.' },
   ] : [
     { id: 'mine', label: 'Moje práce', jobs: mineOpen, empty: 'Nemáte žádnou otevřenou zakázku.', hint: 'Ve skupině K převzetí najdete potvrzené zakázky bez přiřazeného zaměstnance.' },
@@ -360,13 +393,29 @@ export default function StaffDashboard({
     : mineOpen.length ? 'mine' : available.length ? 'available' : mineClosed.length ? 'history' : 'mine'
   const queue = groups.find((group) => group.id === (queueChoice || initialQueue)) || groups[0]
   const metrics = admin
-    ? [['K potvrzení', pending.length], ['Otevřené zakázky', active.length], ['K vyzvednutí', active.filter((b) => b.status === 'ready_for_pickup').length]]
+    ? [['K vyřízení', pending.length], ['Otevřené zakázky', active.length], ['K vyzvednutí', active.filter((b) => b.status === 'ready_for_pickup').length]]
     : [['Moje otevřené', mineOpen.length], ['Volné zakázky', available.length], ['Moje dokončené', mineClosed.filter((b) => b.status === 'completed').length]]
   const getEmployee = (id) => team.find((p) => p.id === id)
-  const job = (b) => (
+  const planJobs = useMemo(() => bookings.map((booking) => ({
+    ...booking,
+    vehicleName: vehicleName(booking, vehicles.find((item) => item.id === booking.vehicle_id)),
+    serviceName: services.find((item) => item.id === booking.service_id)?.name,
+    waiting: !isClosed(booking) && requestLabels[requests?.get(booking.id)?.open?.kind],
+  })), [bookings, vehicles, services, requests])
+  function toggleJob(id) {
+    setOpened((current) => {
+      const next = new Set(current)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
+  const job = (b, day) => (
     <JobCard
       key={b.id}
       booking={b}
+      day={day}
+      open={opened.has(b.id)}
+      onToggle={() => toggleJob(b.id)}
       vehicle={vehicles.find((v) => v.id === b.vehicle_id)}
       customer={customers[b.customer_id]}
       service={services.find((s) => s.id === b.service_id)}
@@ -380,6 +429,11 @@ export default function StaffDashboard({
       onAssign={onAssign}
       onReschedule={onReschedule}
       updates={updates}
+      request={requests?.get(b.id)}
+      selfService={Boolean(requests)}
+      onAnswer={onAnswer}
+      onRelease={onRelease}
+      onMessage={onMessage}
     />
   )
   async function changeRole(person, role, confirmedJobs = null) {
@@ -413,17 +467,31 @@ export default function StaffDashboard({
       }}>Přejít na přehled zakázek</button>}
     </div>
   )
-  function openPriority() {
-    // Let the explicit shortcut reveal its target even when search is active.
-    setSearchTerm('')
-    if (admin) setSearchScope(priority ? 'bookings' : 'accounts')
-    setQueueChoice(priority ? (admin ? (priority.status === 'pending' ? 'pending' : 'active') : mineOpen.length ? 'mine' : 'available') : 'available')
-    const id = priority ? `zakazka-${priority.id}` : admin ? 'tym-a-opravneni' : 'zakazky'
+  function reveal(id) {
     requestAnimationFrame(() => {
       const element = document.getElementById(id)
       element?.focus({ preventScroll: true })
       element?.scrollIntoView({ block: 'start' })
     })
+  }
+  // Let an explicit shortcut reveal its target even when search is active.
+  function openJob(id) {
+    const booking = bookings.find((item) => item.id === id)
+    if (!booking) return
+    setSearchTerm('')
+    if (admin) setSearchScope('bookings')
+    setQueueChoice(isClosed(booking) ? 'history' : admin ? (needsAnswer(booking) ? 'pending' : 'active')
+      : booking.assigned_employee_id === profile.id ? 'mine' : 'available')
+    setOpened((current) => new Set(current).add(id))
+    reveal(`zakazka-${id}`)
+  }
+  function openPriority() {
+    if (priority) openJob(priority.id)
+    else {
+      setSearchTerm('')
+      setSearchScope('accounts')
+      reveal('tym-a-opravneni')
+    }
   }
   function changeSearch(value) {
     setSearchTerm(value)
@@ -437,7 +505,7 @@ export default function StaffDashboard({
           <h1>{admin ? 'Přehled dílny' : 'Moje směna'}<span>.</span></h1>
         </div>
         <div className="account-actions">
-          {children && <a className="account-outline-button" href="#kalendar-rezervaci">Kalendář rezervací</a>}
+          <a className="account-outline-button" href="#kalendar-rezervaci">Kalendář rezervací</a>
           {admin && <a className="account-outline-button" href="#firemni-poptavky">Firemní poptávky</a>}
           <button className="account-outline-button" type="button" onClick={onRefresh} disabled={busy || loading}>
             {loading ? 'Aktualizuji…' : 'Obnovit přehled'}
@@ -455,7 +523,7 @@ export default function StaffDashboard({
           )}
           {(priority || admin) && (
             <button type="button" className="button-primary" onClick={openPriority}>
-              {priority ? (admin && priority.status === 'pending' ? 'Otevřít žádost' : 'Otevřít zakázku') : 'Zobrazit účty'}
+              {priority ? (admin && needsAnswer(priority) ? 'Otevřít žádost' : 'Otevřít zakázku') : 'Zobrazit účty'}
             </button>
           )}
         </div>
@@ -473,8 +541,7 @@ export default function StaffDashboard({
           setDemotion(null)
           changeRole(request.person, 'customer', request.jobs)
         }} />}</Presence>
-      {children}
-      {admin && <CompanyInquiries inquiries={inquiries} busy={busy || loading} onResolve={onInquiryResolve} />}
+      <ReservationCalendar profile={profile} jobs={planJobs} employees={employees} loadMonth={loadMonth} refreshKey={calendarRevision} onOpen={openJob} />
       {admin && (
         <section className="account-section staff-search-section">
           <div className="staff-search-field">
@@ -524,7 +591,10 @@ export default function StaffDashboard({
             ))}
           </div>
           <div className="staff-booking-list" ref={queueList} id="staff-queue-list" aria-label={queue.label}>
-            {queue.jobs.length ? queue.jobs.map(job) : (
+            {queue.jobs.length ? groupJobsByDay(queue.jobs, queue.id === 'history').flatMap((group) => [
+              <h3 className="staff-day" key={group.day}>{group.day ? relativeDay(group.day) : 'Bez termínu'}</h3>,
+              ...group.jobs.map((item) => job(item, group.day)),
+            ]) : (
               <div className="account-empty staff-queue-empty">
                 <strong>{normalizedSearch ? 'Žádná odpovídající zakázka.' : queue.empty}</strong>
                 <p>{normalizedSearch ? 'Zkuste jiné jméno, číslo zakázky nebo stav.' : queue.hint}</p>
@@ -533,6 +603,7 @@ export default function StaffDashboard({
           </div>
         </section>
       )}
+      {admin && <CompanyInquiries inquiries={inquiries} busy={busy || loading} onResolve={onInquiryResolve} />}
       {admin && searchScope !== 'bookings' && (
         <section id="tym-a-opravneni" tabIndex={-1} className="account-section staff-directory">
           <div className="account-section-title">

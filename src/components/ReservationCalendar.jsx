@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import ReservationTimeline from './ReservationTimeline'
+import DayPlan from './DayPlan'
 import { statusLabels } from '../lib/bookingStatus'
+import { dayStates } from '../lib/dayPlan'
 import { dayLabel, groupCalendarRows, monthLabel, monthWeeks, shiftDay, shiftMonth, shopDay, weekday } from '../lib/reservationCalendar'
-import { buildReservationTimeline, formatTimelineTime } from '../lib/reservationTimeline'
+import { buildReservationTimeline } from '../lib/reservationTimeline'
 
 const weekdays = ['Pondělí', 'Úterý', 'Středa', 'Čtvrtek', 'Pátek', 'Sobota', 'Neděle']
 const emptyEntries = []
@@ -10,12 +11,12 @@ const shortWeekdays = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne']
 
 // Keep customers out of the fetch path, not just out of the rendered calendar.
 // The database independently checks the role before returning any schedule.
-export default function ReservationCalendar({ role, loadMonth, refreshKey }) {
-  if (role !== 'admin' && role !== 'employee') return null
-  return <StaffCalendar key={role} loadMonth={loadMonth} refreshKey={refreshKey} />
+export default function ReservationCalendar({ profile, ...props }) {
+  if (profile?.role !== 'admin' && profile?.role !== 'employee') return null
+  return <StaffCalendar key={profile.id + profile.role} profile={profile} {...props} />
 }
 
-function StaffCalendar({ loadMonth, refreshKey }) {
+function StaffCalendar({ profile, jobs, employees, loadMonth, refreshKey, onOpen }) {
   const [selected, setSelected] = useState(() => shopDay())
   const [retry, setRetry] = useState(0)
   const [result, setResult] = useState(null)
@@ -57,6 +58,8 @@ function StaffCalendar({ loadMonth, refreshKey }) {
   const entries = days?.get(selected) || emptyEntries
   const timeline = useMemo(() => days && buildReservationTimeline(selected, entries), [days, selected, entries])
 
+  const states = dayStates(entries, Object.keys(statusLabels))
+
   function onDayKey(event, key) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     const offsets = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7, Home: -weekday(key), End: 6 - weekday(key) }
@@ -76,7 +79,7 @@ function StaffCalendar({ loadMonth, refreshKey }) {
         <div className="reservation-calendar__intro">
           <span className="eyebrow portal-kicker">Plán dílny</span>
           <h2 id="reservation-calendar-title">Kalendář rezervací</h2>
-          <p>Vyberte den a procházejte rezervace po hodinách. Časy uvádíme podle provozovny ve Stříbře.</p>
+          <p>Vyberte den a otevřete zakázku přímo z plánu.</p>
         </div>
       </header>
       <div className="reservation-calendar__layout">
@@ -105,35 +108,20 @@ function StaffCalendar({ loadMonth, refreshKey }) {
               })}</tr>
             ))}</tbody>
           </table>
+          {states.length > 0 && <ul className="day-states" aria-label="Stavy rezervací ve vybraném dni">
+            {states.map(([status, count]) => <li key={status} data-status={status}>{statusLabels[status]} <b>{count}</b></li>)}
+          </ul>}
         </section>
-        {timeline ? <ReservationTimeline key={selected} day={selected} timeline={timeline} /> : (
+        {timeline ? <DayPlan day={selected} timeline={timeline} rows={entries} jobs={jobs} profile={profile} employees={employees}
+          onDay={offset => setSelected(key => shiftDay(key, offset))} onOpen={onOpen} /> : (
           <div className="reservation-calendar__notice">
-            <h3>Rezervace na vybraný den</h3>
+            <h3>Plán dne</h3>
             {current?.failed ? <>
               <p className="reservation-calendar__feedback" role="status">Kalendář se nepodařilo načíst.</p>
               <button type="button" className="reservation-calendar__retry account-outline-button" onClick={() => setRetry((n) => n + 1)}>Zkusit znovu</button>
             </> : <p className="reservation-calendar__feedback" role="status">Načítám rezervace…</p>}
           </div>
         )}
-        {timeline && <section className="reservation-calendar__agenda" aria-labelledby="reservation-calendar-day">
-          <div className="reservation-calendar__agenda-heading">
-            <div className="reservation-calendar__date">
-              <span className="eyebrow portal-kicker">Celý den</span>
-              <h3 id="reservation-calendar-day" aria-live="polite"><span key={selected}>{dayLabel(selected)}</span></h3>
-            </div>
-            {entries.length > 0 && <span className="reservation-calendar__summary">{entries.length} {entries.length <= 4 ? 'rezervace' : 'rezervací'}</span>}
-          </div>
-          {entries.length ? <ul key={selected} className="reservation-calendar__entries" aria-labelledby="reservation-calendar-day">
-              {entries.map((row, i) => (
-                <li className="reservation-calendar__entry" key={i}>
-                  <div className="reservation-calendar__time"><time dateTime={row.start_at}>{formatTimelineTime(row.start_at, selected, timeline.slots)}</time>
-                    {Date.parse(row.estimated_end_at) > Date.parse(row.start_at) && <small>do <time dateTime={row.estimated_end_at}>{formatTimelineTime(row.estimated_end_at, selected, timeline.slots)}</time></small>}</div>
-                  <div className="reservation-calendar__detail"><strong>{row.service_name || 'Servisní zakázka'}</strong>
-                    <span className={'staff-status status-' + row.status}>{statusLabels[row.status] || 'Neznámý stav'}</span></div>
-                </li>
-              ))}
-            </ul> : <p key={selected} className="reservation-calendar__empty">Na tento den nejsou naplánované žádné rezervace.</p>}
-        </section>}
       </div>
     </section>
   )
