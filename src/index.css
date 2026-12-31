@@ -181,15 +181,14 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .prices,.faq-list { border-top:1px solid var(--line) }
 .price-row,.faq-item button { display:flex; gap:14px; justify-content:space-between; align-items:center; padding:24px 0; font-weight:700 }
 .price-row,.faq-item { border-bottom:1px solid var(--line) }
-.price-row { align-items:baseline; position:relative }
-/* Mark the row that the calculator is using. */
-.price-row > span { transition:transform .26s var(--ease) }
+.price-row { align-items:baseline; position:relative; isolation:isolate; color:#b8bbbe; transition:color .26s }
+/* The row in use sits on a quiet panel and its text brightens. The panel reaches past the text, so nothing shifts. */
 .price-row::before {
-  content:""; position:absolute; left:3px; top:28px; width:5px; height:17px; background:var(--rosso);
-  transform:skewX(-22deg) scaleY(0); transform-origin:bottom; transition:transform .26s var(--ease);
+  content:""; position:absolute; inset:-1px max(-16px,-3vw); z-index:-1; border:1px solid var(--line); border-radius:4px; background:var(--panel);
+  opacity:0; transition:opacity .26s;
 }
-.price-row[data-active=true] > span { transform:translateX(20px) }
-.price-row[data-active=true]::before { transform:skewX(-22deg) }
+.price-row[data-active=true] { color:var(--pearl) }
+.price-row[data-active=true]::before { opacity:1 }
 .price-row small { display:block; margin-top:5px; color:var(--muted); font-size:13px; font-weight:500 }
 .price-row strong { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:18px }
 .price-calculator { background:var(--carbon-2); box-shadow:0 12px 40px #0005,inset 0 1px #ffffff0a; padding:clamp(24px,3vw,48px); border:1px solid var(--line); border-radius:5px }
