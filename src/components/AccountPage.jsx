@@ -11,8 +11,9 @@ import { accountCallback } from '../lib/authLinks'
 import { reservationLink } from '../lib/accountBooking'
 import { statusLabels } from '../lib/bookingStatus'
 import { CustomerJob, JobDetails } from './CustomerJob'
+import { ContactDetails } from './BookingRequest'
+import { needsConsent, requestsByBooking } from '../lib/bookingRequests'
 import StaffDashboard from './StaffDashboard'
-import ReservationCalendar from './ReservationCalendar'
 import { animateChange } from '../lib/navigation'
 
 const accountRedirect = accountCallback(import.meta.env.VITE_SITE_URL)
@@ -31,12 +32,15 @@ function finishRecovery(result) {
   location.replace('/ucet')
 }
 
-function priorityBooking(bookings) {
+function priorityBooking(bookings, requests) {
+  // A changed date waiting for an answer comes first.
+  const order = ['question', ...bookingPriority]
+  const rankOf = item => order.indexOf(needsConsent(requests?.get(item.id)) ? 'question' : item.status)
   return bookings.reduce((best, item) => {
-    const rank = bookingPriority.indexOf(item.status)
+    const rank = rankOf(item)
     if (rank < 0) return best
     if (!best) return item
-    const bestRank = bookingPriority.indexOf(best.status)
+    const bestRank = rankOf(best)
     const start = value => value ? new Date(value).getTime() : Infinity
     return (rank < bestRank || (rank === bestRank && start(item.start_at) < start(best.start_at))) ? item : best
   }, null)
@@ -59,6 +63,13 @@ function getFriendlyError(error, context = 'general') {
   if (message.includes('this time is no longer available') || message.includes('selected time is not available')) return 'Tento termín už není volný. Vyberte prosím jiný.'
   if (message.includes('choose a future start time')) return 'Vyberte datum a čas v budoucnosti.'
   if (message.includes('cannot reschedule a job after work has started')) return 'Termín již nelze změnit, protože práce na zakázce začala.'
+  if (message.includes('answer the cancellation request first')) return 'Zákazník žádá o zrušení. Nejprve jeho žádost vyřiďte.'
+  if (message.includes('booking date changed')) return 'Termín se mezitím změnil. Zkontrolujte nový a potvrďte ho znovu.'
+  if (message.includes('request already answered')) return 'Žádost je už vyřízená. Zkontrolujte aktuální stav.'
+  if (message.includes('request is already open')) return 'Jedna vaše žádost už čeká na odpověď dílny.'
+  if (message.includes('can no longer be changed')) return 'Práce už začala, rezervaci nelze upravit. Zavolejte prosím do dílny.'
+  if (message.includes('job is no longer available')) return 'Zakázka se mezitím změnila. Zkontrolujte přehled.'
+  if (message.includes('future start time')) return 'Vyberte jiné budoucí datum a čas.'
   if (message.includes('service is unavailable')) return 'Vybraná služba už není dostupná. Obnovte stránku a vyberte jinou.'
   if (message.includes('vehicle not found')) return 'Vybrané vozidlo se nepodařilo najít. Obnovte stránku a zkuste to znovu.'
   if (error?.code === '23505') return 'Tento záznam už existuje.'
@@ -67,6 +78,7 @@ function getFriendlyError(error, context = 'general') {
   if (message.includes('fetch') || message.includes('network')) return 'Nepodařilo se spojit se serverem. Zkontrolujte připojení a zkuste to znovu.'
   if (context === 'vehicle') return 'Vozidlo se nepodařilo uložit. Zkontrolujte údaje a zkuste to znovu.'
   if (context === 'booking') return 'Žádost o termín se nepodařilo odeslat. Zkontrolujte údaje a zkuste to znovu.'
+  if (context === 'request') return 'Změnu se nepodařilo uložit. Obnovte přehled a zkuste to znovu.'
   if (context === 'profile') return 'Nepodařilo se načíst profil účtu. Obnovte stránku nebo se znovu přihlaste.'
   if (context === 'services') return 'Nepodařilo se načíst nabídku služeb. Obnovte stránku.'
   if (context === 'vehicles') return 'Nepodařilo se načíst vaše vozidla. Obnovte stránku.'
@@ -160,6 +172,8 @@ export default function AccountPage() {
   const [customers, setCustomers] = useState({})
   const [team, setTeam] = useState([])
   const [inquiries, setInquiries] = useState(null)
+  // Null until the database offers requests. Their controls stay hidden meanwhile.
+  const [requests, setRequests] = useState(null)
   const [vehicleForm, setVehicleForm] = useState({ make: '', model: '', year: '', registration: '' })
   const [yearOptions] = useState(() => Array.from({ length: new Date().getFullYear() - 1885 }, (_, index) => String(new Date().getFullYear() + 1 - index)))
   const [showVehicleForm, setShowVehicleForm] = useState(false)
@@ -167,6 +181,11 @@ export default function AccountPage() {
   const vehicleList = useGlide()
   const jobList = useGlide()
   const [detailId, setDetailId] = useState(null)
+  const [detailForm, setDetailForm] = useState(null)
+  function openDetails(id, form = null) {
+    setDetailForm(form)
+    setDetailId(id)
+  }
   const [filter, setFilter] = useState(() => history.state?.jobFilter || 'all')
 
   function filterJobs(value) {
@@ -269,9 +288,10 @@ export default function AccountPage() {
   }, [ready, profile, bookingIntent])
 
   useEffect(() => {
-    if (!session?.user || profile?.id !== session.user.id || !['admin', 'employee'].includes(profile.role)) return undefined
-    const channel = supabase.channel(`staff-bookings-${session.user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings' }, () => {
+    if (!session?.user || profile?.id !== session.user.id) return undefined
+    const own = ['admin', 'employee'].includes(profile.role) ? {} : { filter: `customer_id=eq.${session.user.id}` }
+    const channel = supabase.channel(`bookings-${session.user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', ...own }, () => {
         loadDashboard()
       })
       .subscribe()
@@ -289,7 +309,7 @@ export default function AccountPage() {
       setProfile(null)
       setVehicles([])
       setBookings([])
-      setCustomers({}); setTeam([]); setServices([]); setUpdates([])
+      setCustomers({}); setTeam([]); setServices([]); setUpdates([]); setRequests(null)
       return
     }
     loadDashboard()
@@ -299,7 +319,7 @@ export default function AccountPage() {
   function hideStaffWorkspace() {
     // Never paint a customer view with rows retained from the former staff role.
     setReadyFor(null)
-    setBookings([]); setVehicles([]); setUpdates([]); setCustomers({}); setTeam([])
+    setBookings([]); setVehicles([]); setUpdates([]); setRequests(null); setCustomers({}); setTeam([])
     setError(''); setMessage('')
   }
 
@@ -349,6 +369,11 @@ export default function AccountPage() {
     setBookings(bookingData || [])
 
     const ids = (bookingData || []).map(item => item.id)
+    const { data: requestData } = await fetchAllRows(() => supabase.from('booking_requests')
+      .select('id,booking_id,kind,state,previous_start_at,proposed_start_at,message,reply,created_at')
+      .order('created_at', { ascending: false }).order('id', { ascending: true }))
+    if (request !== dashboardRequest.current) return
+    setRequests(requestData && requestsByBooking(requestData))
     if (ids.length) {
       const { data: updateData } = await supabase.from('job_updates').select('id,booking_id,status,message,visible_to_customer,created_at').in('booking_id', ids).order('created_at', { ascending: false })
       if (request !== dashboardRequest.current) return
@@ -459,6 +484,44 @@ export default function AccountPage() {
       setMessage(statusLabels[status] + '.')
     }
     setBusy(false)
+  }
+
+  // Resolves to an error text for the open form, or to '' once saved.
+  async function saveChange(name, params, done) {
+    setBusy(true); setError(''); setMessage(''); setFeedbackTarget('')
+    const { error: changeError } = await supabase.rpc(name, params)
+    const text = changeError ? getFriendlyError(changeError, 'request') : ''
+    // A refusal often means the booking changed meanwhile, so show its current state.
+    await loadDashboard()
+    if (text) setError(text)
+    else setMessage(done)
+    setBusy(false)
+    return text
+  }
+  const acceptDate = (booking, request) => saveChange('accept_booking_date',
+    { p_booking_id: booking.id, p_start_at: request.proposed_start_at }, 'Nový termín je potvrzený.')
+  const withdrawRequest = request => saveChange('withdraw_booking_request', { p_request_id: request.id }, 'Žádost jste vzali zpět.')
+  const requestChange = (booking, form, start, text) => saveChange('request_booking_change', {
+    p_booking_id: booking.id, p_kind: form === 'date' ? 'change_date' : 'cancel', p_local_start: start, p_message: text || null,
+  }, form === 'date' ? 'Návrh termínu jsme předali dílně.' : 'Žádost o zrušení jsme předali dílně.')
+  const saveNote = (booking, text) => saveChange('update_booking_note', { p_booking_id: booking.id, p_note: text }, 'Poznámka je uložená.')
+  const answerRequest = async (request, accept, reply = '') => !await saveChange('admin_answer_booking_request',
+    { p_request_id: request.id, p_accept: accept, p_reply: reply || null },
+    !accept ? 'Žádost je zamítnutá.' : request.kind === 'cancel' ? 'Rezervace je zrušená.' : 'Termín navržený zákazníkem je potvrzený.')
+  const releaseJob = id => saveChange('release_booking', { p_booking_id: id }, 'Zakázka je zpět v nabídce.')
+  const messageCustomer = async (id, text) => !await saveChange('staff_send_message', { p_booking_id: id, p_message: text }, 'Zpráva je v účtu zákazníka.')
+
+  async function saveContact(fullName, phone) {
+    setBusy(true); setError(''); setMessage(''); setFeedbackTarget('')
+    const { data, error: contactError } = await supabase.from('profiles')
+      .update({ full_name: fullName, phone: phone || null }).eq('id', session.user.id).select('id')
+    const failed = contactError || !data?.length ? getFriendlyError(contactError, 'request') : ''
+    if (!failed) {
+      await loadDashboard()
+      setMessage('Kontakt je uložený.')
+    }
+    setBusy(false)
+    return failed
   }
 
   async function claimJob(bookingId) {
@@ -592,7 +655,8 @@ export default function AccountPage() {
       window.removeEventListener('focus', refreshVisibleCalendar)
     }
   }, [ready, staff, currentProfile?.id, currentProfile?.role, supabase])
-  const featuredBooking = useMemo(() => currentProfile?.role === 'customer' ? priorityBooking(bookings) : null, [currentProfile?.role, bookings])
+  const featuredBooking = useMemo(() => currentProfile?.role === 'customer' ? priorityBooking(bookings, requests) : null, [currentProfile?.role, bookings, requests])
+  const featuredStatus = needsConsent(requests?.get(featuredBooking?.id)) ? 'rescheduled' : featuredBooking?.status
   const featuredVehicle = featuredBooking && vehicles.find(vehicle => vehicle.id === featuredBooking.vehicle_id)
   const featuredService = featuredBooking && services.find(service => service.id === featuredBooking.service_id)
   const customerUpdates = useMemo(() => {
@@ -699,9 +763,9 @@ export default function AccountPage() {
         ) : staff ? (
           <StaffDashboard profile={currentProfile} bookings={bookings} vehicles={vehicles} services={services}
             customers={customers} team={team} updates={updates} inquiries={inquiries} onInquiryResolve={resolveInquiry} busy={busy} onStatusChange={changeJobStatus}
-            onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRoleChange={setUserRole} loading={loading} onRefresh={loadDashboard}>
-            <ReservationCalendar key={currentProfile.id} role={currentProfile.role} loadMonth={loadReservationMonth} refreshKey={calendarRevision} />
-          </StaffDashboard>
+            onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRoleChange={setUserRole} loading={loading} onRefresh={loadDashboard}
+            requests={requests} onAnswer={answerRequest} onRelease={releaseJob} onMessage={messageCustomer}
+            loadMonth={loadReservationMonth} calendarRevision={calendarRevision} />
         ) : (
           <>
             <div className="account-welcome customer-welcome">
@@ -731,17 +795,22 @@ export default function AccountPage() {
                   <strong>{localDate(featuredBooking.start_at)}</strong>
                 </>}
               </div>
-              <span className={`staff-status status-${featuredBooking.status}`}>{statusLabels[featuredBooking.status]}</span>
-              <button type="button" className="account-text-button" aria-haspopup="dialog"
-                onClick={() => setDetailId(featuredBooking.id)}>Detail zakázky</button>
+              <span key={featuredStatus} className={`staff-status status-${featuredStatus}`}>{statusLabels[featuredStatus]}</span>
+              {needsConsent(requests?.get(featuredBooking.id))
+                ? <a className="button-primary" href={`#zakazka-${featuredBooking.id}`} onClick={() => filter === 'past' && filterJobs('all')}>Odpovědět na změnu</a>
+                : <button type="button" className="account-text-button" aria-haspopup="dialog"
+                  onClick={() => openDetails(featuredBooking.id)}>Detail zakázky</button>}
             </section>}
             <Presence value={detail}>{(booking, open) => (
               <JobDetails booking={booking} open={open} updates={customerUpdates.get(booking.id) || []}
                 vehicle={vehicles.find(item => item.id === booking.vehicle_id)}
                 service={services.find(item => item.id === booking.service_id)}
+                request={requests?.get(booking.id)} controls={requests !== null} form={detailForm} busy={busy}
+                onRequest={requestChange} onNote={saveNote} onAccept={acceptDate} onWithdraw={withdrawRequest}
                 onDismiss={() => setDetailId(null)} />
             )}</Presence>
             <div className="customer-workspace">
+              <div className="customer-aside">
               <section className="account-section" id="garaz" tabIndex={-1}>
                 <div className="account-section-title">
                   <h2>Moje garáž <b><RollingNumber value={vehicles.length} /></b></h2>
@@ -774,6 +843,8 @@ export default function AccountPage() {
                   </article>)}
                 </div>
               </section>
+              <ContactDetails profile={currentProfile} busy={busy} onSave={saveContact} />
+              </div>
               <section className="account-section" id="zakazky" tabIndex={-1}>
                 <div className="account-section-title">
                   <h2>Moje zakázky <b><RollingNumber value={bookings.length} /></b></h2>
@@ -796,7 +867,8 @@ export default function AccountPage() {
                     <CustomerJob key={booking.id} booking={booking} past={isPast(booking)}
                       vehicle={vehicles.find(item => item.id === booking.vehicle_id)}
                       service={services.find(item => item.id === booking.service_id)}
-                      updates={customerUpdates.get(booking.id) || []} onDetails={setDetailId} />
+                      updates={customerUpdates.get(booking.id) || []} request={requests?.get(booking.id)} busy={busy}
+                      onDetails={openDetails} onAccept={acceptDate} onWithdraw={withdrawRequest} />
                   ))}
                   {!visibleJobs.length && <p className="account-empty" role="status">
                     {!bookings.length ? 'Tady uvidíte termíny a průběh péče o své vozy.' :

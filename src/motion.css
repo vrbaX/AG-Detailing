@@ -131,11 +131,16 @@ dialog:not([open]) { pointer-events:none }
   .price-row:nth-child(3), .staff-booking:nth-child(3), .staff-team-row:nth-child(3) { animation-delay:.1s }
   .price-row:nth-child(n+4), .staff-booking:nth-child(n+4), .staff-team-row:nth-child(n+4) { animation-delay:.15s }
   .staff-team-row, .account-hint, .account-empty { animation:settle .4s var(--ease) backwards }
-  .reservation-timeline, .reservation-calendar__notice, .reservation-calendar__entries,
-  .reservation-calendar__empty, .reservation-calendar__grid tbody { animation:settle .32s var(--ease) backwards }
-  .reservation-timeline__entry, .reservation-calendar h3 > span { animation:fade-in .26s backwards }
+  .reservation-calendar__notice, .reservation-calendar__grid tbody { animation:settle .32s var(--ease) backwards }
+  .reservation-calendar h3 > span { animation:fade-in .26s backwards }
+  .day-plan__lane { animation:fade-in .26s backwards }
+  .day-plan__lane:nth-of-type(2) { animation-delay:.04s }
+  .day-plan__lane:nth-of-type(n+3) { animation-delay:.08s }
+  .date-swap > div + div::before, .date-swap > div + div::after { animation:slash-in .3s var(--ease) .12s backwards; transform-origin:bottom }
+  .date-swap > div + div::after { animation-delay:.18s }
+  .day-states li { animation:fade-in .26s backwards }
+  .day-plan__job::before { animation:bar-in .32s var(--ease) backwards; animation-delay:inherit; transform-origin:left }
   .reservation-calendar__count { animation:badge-in .26s var(--ease) backwards }
-  .reservation-timeline__marks > i { transition:height .2s var(--ease), background-color .2s }
 
   /* Feedback */
   :is(input,select,textarea):user-invalid { animation:nudge .26s ease-out }
@@ -169,6 +174,8 @@ dialog:not([open]) { pointer-events:none }
 @keyframes settle { from { opacity:.15; transform:translateY(10px) } }
 @keyframes badge-in { from { opacity:.2; transform:scale(.88) } }
 @keyframes grow { from { transform:scaleX(0) } }
+@keyframes slash-in { from { clip-path:inset(100% 0 0) } to { clip-path:inset(0) } }
+@keyframes bar-in { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
 @keyframes tick { from { clip-path:inset(100% 0 0 0) } to { clip-path:inset(0) } }
 @keyframes slashes { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0 -500% 0 0) } }
 @keyframes line-rise { from { clip-path:inset(-30% -10% 100%); transform:translateY(100%) } to { clip-path:inset(-30% -10% -30%) } }
