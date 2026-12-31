@@ -181,16 +181,17 @@ p { color:#b8bbbe; line-height:1.75; font-size:15px }
 .prices,.faq-list { border-top:1px solid var(--line) }
 .price-row,.faq-item button { display:flex; gap:14px; justify-content:space-between; align-items:center; padding:24px 0; font-weight:700 }
 .price-row,.faq-item { border-bottom:1px solid var(--line) }
-.price-row { align-items:baseline; position:relative; isolation:isolate; color:#b8bbbe; transition:color .26s }
-/* The row in use sits on a quiet panel and its text brightens. The panel reaches past the text, so nothing shifts. */
-.price-row::before {
-  content:""; position:absolute; inset:-1px max(-16px,-3vw); z-index:-1; border:1px solid var(--line); border-radius:4px; background:var(--panel);
-  opacity:0; transition:opacity .26s;
+/* Equal rows let one panel mark the row in use and glide between them. It reaches past the text, so nothing shifts. */
+.prices { position:relative; isolation:isolate; display:grid; grid-auto-rows:1fr }
+.price-mark {
+  position:absolute; z-index:-1; top:0; inset-inline:max(-16px,-3vw); height:calc(100% / var(--rows)); translate:0 calc(var(--row) * 100%);
+  border:1px solid var(--line); border-radius:4px; background:var(--panel); transition:translate .26s cubic-bezier(.2,1.2,.35,1);
 }
+.price-row { align-items:baseline; color:#b8bbbe; transition:color .26s }
 .price-row[data-active=true] { color:var(--pearl) }
-.price-row[data-active=true]::before { opacity:1 }
 .price-row small { display:block; margin-top:5px; color:var(--muted); font-size:13px; font-weight:500 }
-.price-row strong { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:18px }
+.price-row strong { font-variant-numeric:tabular-nums; white-space:nowrap; font-size:18px; transform-origin:right; transition:scale .26s cubic-bezier(.2,1.2,.35,1) }
+.price-row[data-active=true] strong { scale:1.12 }
 .price-calculator { background:var(--carbon-2); box-shadow:0 12px 40px #0005,inset 0 1px #ffffff0a; padding:clamp(24px,3vw,48px); border:1px solid var(--line); border-radius:5px }
 .price-calculator h3 { margin:0 0 26px; font-size:34px }
 .price-calculator-controls { display:grid; gap:20px; margin:22px 0 26px }
