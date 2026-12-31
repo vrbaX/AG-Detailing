@@ -189,15 +189,17 @@ export default function ReservationPage() {
 
   function update(changes) {
     if (busy) return
-    const params = reservationParams({ ...plan, ...changes })
+    // The URL is ahead of the page while a quick change waits for its crossfade.
+    const current = currentPlan()
+    const params = reservationParams({ ...current, ...changes })
     if (fromAccount) params.set('ucet', '1')
     if (changes.service) params.delete('volby')
     // Keep only calculator and option IDs in the URL, never customer data.
-    const action = changes.method && changes.method !== method ? 'pushState' : 'replaceState'
+    const action = changes.method && changes.method !== (current.method || 'web') ? 'pushState' : 'replaceState'
     history[action](history.state, '', '?' + params)
     function apply() {
       setSent(null)
-      setPlan(readReservation(params))
+      if (location.pathname === '/rezervace') setPlan(currentPlan())
     }
     if (changes.method) animateChange('swap', apply)
     else apply()
@@ -236,7 +238,7 @@ export default function ReservationPage() {
             <Form plan={plan} update={update} busy={busy} onBusy={setBusy}
               onSent={result => {
                 animateChange('swap', () => setSent(result),
-                  () => document.getElementById('reserve-content')?.scrollIntoView())
+                  () => document.getElementById('reserve-content')?.scrollIntoView(), { entrances: true })
               }}>{options}</Form>
           </Suspense>
         )}

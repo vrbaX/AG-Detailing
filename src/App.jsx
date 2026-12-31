@@ -138,6 +138,7 @@ function LandingPage() {
                   <strong>od {base.toLocaleString('cs-CZ')} Kč</strong>
                 </div>
               ))}
+              <div className="price-mark reveal" aria-hidden="true" style={{ '--rows': conditions.length, '--row': conditions.findIndex(({ id }) => id === quote.condition.id) }} />
             </div>
           </div>
           <PriceCalculator quote={quote} onChange={changeQuote} reservationUrl={reservationUrl} />

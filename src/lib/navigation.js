@@ -12,30 +12,67 @@ function loadAccount() {
   return accountModule
 }
 
+// The crossfade already brings new content in. Replaying each entrance inside it
+// makes the page dip, so jump those to their end. Scroll effects stay untouched.
+function withoutEntrances(change) {
+  const before = new Set(document.getAnimations?.())
+  change()
+  for (const animation of document.getAnimations?.() || []) {
+    if (before.has(animation) || !animation.animationName || animation.timeline !== document.timeline) continue
+    if (animation.effect.getComputedTiming().endTime !== Infinity) animation.finish()
+  }
+}
+
+function hurry(transition) {
+  transition.ready.then(() => {
+    for (const animation of document.getAnimations?.() || []) {
+      if (animation.effect.pseudoElement?.startsWith('::view-transition')) animation.updatePlaybackRate(4)
+    }
+  }, () => {})
+}
+
+const waiting = []
+let lastChange = -Infinity
+
 // Never hold a snapshot open for a network request. Only animate the DOM swap.
 // `after` runs once the new DOM is in place, for example to scroll to it.
-export function animateChange(kind, change, after) {
-  function apply() {
-    flushSync(change)
-    after?.()
+// Cutting a running crossfade short would jump, so a quick second change speeds
+// it up and then fades once to the latest state.
+export function animateChange(kind, change, after, { entrances = kind === 'home' || kind === 'account' } = {}) {
+  waiting.push({ kind, change, after, entrances })
+  if (activeTransition) hurry(activeTransition)
+  else runChanges()
+}
+
+function runChanges() {
+  const changes = waiting.splice(0)
+  const { kind, entrances } = changes.at(-1)
+  function apply(keepEntrances) {
+    const commit = () => flushSync(() => changes.forEach(({ change }) => change()))
+    if (keepEntrances) commit()
+    else withoutEntrances(commit)
+    changes.forEach(({ after }) => after?.())
   }
   if (!document.startViewTransition || reducedMotion() || softwareRendered()) {
-    // The new content still plays its own entrance.
-    apply()
+    // The new content plays its own entrance, unless it would restart on every quick click.
+    const now = performance.now()
+    const quick = now - lastChange < 400
+    lastChange = now
+    apply(entrances || !quick)
     return
   }
   const root = document.documentElement
   root.dataset.motion = kind
-  const animation = document.startViewTransition(apply)
-  // A second navigation can supersede this snapshot before it is ready.
-  animation.ready.catch(error => {
-    if (error.name !== 'AbortError') console.error(error)
-  })
+  const animation = document.startViewTransition(() => apply(entrances))
   activeTransition = animation
+  // The browser skips the animation when the tab is hidden or resized.
+  animation.ready.catch(error => {
+    if (error.name !== 'AbortError' && error.name !== 'InvalidStateError') console.error(error)
+  })
   animation.finished.finally(() => {
-    if (activeTransition !== animation) return
     activeTransition = null
     delete root.dataset.motion
+    if (waiting.length) runChanges()
   })
 }
 
