@@ -138,6 +138,18 @@ dialog:not([open]) { pointer-events:none }
   .day-plan__lane:nth-of-type(n+3) { animation-delay:.08s }
   .date-swap > div + div::before, .date-swap > div + div::after { animation:slash-in .3s var(--ease) .12s backwards; transform-origin:bottom }
   .date-swap > div + div::after { animation-delay:.18s }
+  /* Reservation sheet: photo, slash, then the line runs down to the current step. Plays once per opening. */
+  .job-sheet__photo img { animation:fade-in .5s .08s backwards }
+  .job-sheet__photo::after { animation:tick .42s .1s var(--ease) backwards }
+  .job-sheet__title > * { animation:settle .36s .08s var(--ease) backwards }
+  .job-sheet__title > p { animation-delay:.12s }
+  .job-sheet__title > .staff-status { animation-delay:.16s }
+  .job-sheet__dates time { animation:ticket-in .36s .16s var(--ease) backwards }
+  .job-sheet__dates > div + div time { animation-delay:.22s }
+  .job-sheet__dates > div + div::before { animation:tick .3s .2s var(--ease) backwards }
+  .job-story > li > * { animation:fade-in .26s calc(.2s + var(--step) * .07s) backwards }
+  .job-story > li::before { animation:tick .22s calc(.2s + var(--step) * .07s) var(--ease) backwards }
+  .job-story > li[data-state=done]::after { animation:run-down .2s calc(.26s + var(--step) * .07s) linear backwards }
   .day-states li { animation:fade-in .26s backwards }
   .day-plan__job::before { animation:bar-in .32s var(--ease) backwards; animation-delay:inherit; transform-origin:left }
   .reservation-calendar__count { animation:badge-in .26s var(--ease) backwards }
@@ -174,6 +186,7 @@ dialog:not([open]) { pointer-events:none }
 @keyframes settle { from { opacity:.15; transform:translateY(10px) } }
 @keyframes badge-in { from { opacity:.2; transform:scale(.88) } }
 @keyframes grow { from { transform:scaleX(0) } }
+@keyframes run-down { from { transform:scaleY(0) } }
 @keyframes slash-in { from { clip-path:inset(100% 0 0) } to { clip-path:inset(0) } }
 @keyframes bar-in { from { clip-path:inset(0 100% 0 0) } to { clip-path:inset(0) } }
 @keyframes tick { from { clip-path:inset(100% 0 0 0) } to { clip-path:inset(0) } }

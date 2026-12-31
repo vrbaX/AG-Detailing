@@ -402,9 +402,9 @@
 .staff-booking-state { display:grid; gap:4px; justify-items:start }
 .staff-booking-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px }
 .staff-booking-actions button { min-height:48px; margin:0; width:auto; padding-inline:16px }
-.staff-booking-detail { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,300px); gap:20px 28px; padding-top:16px; border-top:1px solid var(--line) }
+.staff-booking-detail { display:grid; grid-template-columns:minmax(0,1fr) minmax(240px,300px); gap:28px 40px; padding-block:24px 8px; border-top:1px solid var(--line) }
 .staff-booking-detail:not(:has(.staff-booking-controls)) { grid-template-columns:minmax(0,1fr) }
-.staff-booking-detail dl { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr)); align-content:start; gap:14px 24px; margin:0; font-size:14px; line-height:1.55 }
+.staff-booking-detail dl { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr)); align-content:start; gap:22px 28px; margin:0; font-size:15px; line-height:1.6 }
 .staff-booking-detail dt { color:#b8bbbe; font-size:13px }
 .staff-booking-detail dd { margin:0; color:var(--pearl); font-weight:650; overflow-wrap:anywhere }
 .staff-booking-detail dd .contact-link { display:inline-flex; align-items:center; min-height:44px; margin-block:-10px }
@@ -448,10 +448,9 @@
 .date-swap > div + div::after { left:-22px }
 .staff-message, #kontaktni-udaje { --fold-gap:16px }
 .customer-booking > .fold, .booking-controls { --fold-gap:16px }
-.booking-controls h4 { margin-bottom:10px }
-.booking-controls h4:focus-visible { outline-offset:4px }
+.booking-controls h3 { margin-bottom:10px }
+.booking-controls h3:focus-visible { outline-offset:4px }
 .booking-controls > .fold { --fold-gap:0px }
-.booking-controls > .fold:has(.booking-request) { margin-bottom:14px }
 .booking-controls > .fold[data-open=false] { margin:0 }
 /* Each choice shows what it would change and opens in place. */
 .booking-choice { border-top:1px solid var(--line) }
@@ -820,21 +819,96 @@ button.day-plan__job:focus-visible::before { outline:2px solid var(--pearl); out
 }
 .job-details::backdrop, .reservation-close-dialog::backdrop { background:#08090bd9 }
 body:has(.job-details[open]) { overflow:hidden }
+/* Reservation sheet: the car and its service on top, then the two dates, then the story of the job. */
 .job-details {
-  width:min(34rem,calc(100% - 24px)); border-top:3px solid var(--rosso);
-  padding:clamp(16px,3vw,28px); overflow-wrap:anywhere;
+  width:min(60rem,calc(100% - 48px)); max-width:none; border-top:3px solid var(--rosso);
+  scrollbar-gutter:auto; scroll-padding:80px 24px; --sheet:clamp(20px,5cqi,44px);
 }
-.job-details section { margin-top:20px; padding-top:16px; border-top:1px solid var(--line) }
-.job-details h4 { font-size:16px; font-weight:800; margin-bottom:12px }
-.job-details section p { font-size:14px; white-space:pre-line }
-.job-registration { margin-top:14px; font-size:13px }
-.job-details li { border-left:2px solid var(--line); padding-left:12px; margin-top:12px }
-.job-details li:first-child { border-color:var(--rosso) }
-.job-details li time { display:block; margin-bottom:6px; font-size:12px; font-variant-numeric:tabular-nums }
-@container (max-width:350px) {
-  .job-details .account-section-title { gap:14px }
-  .job-details .account-section-title h2 { font-size:22px }
-  .job-details .account-outline-button { padding-inline:10px }
+.job-sheet__bar { position:absolute; top:16px; right:16px; z-index:2 }
+.job-sheet__bar strong { display:none; font-size:15px; font-weight:750 }
+.job-sheet__close.account-outline-button { min-height:44px; margin:0; padding-inline:18px; background:var(--carbon) }
+.job-sheet__head {
+  position:relative; display:flex; align-items:flex-end; min-height:clamp(230px,30cqi,290px); overflow:hidden; background:var(--carbon);
+}
+.job-sheet__photo {
+  position:absolute; inset:0 -48px 0 48%; overflow:hidden; background:var(--panel); transform:skewX(var(--slant));
+}
+.job-sheet__photo img {
+  position:absolute; inset:0 -40px; width:calc(100% + 80px); max-width:none; height:100%; object-fit:cover; transform:skewX(calc(var(--slant) * -1));
+}
+.job-sheet__photo::after {
+  content:""; position:absolute; inset:0 auto 0 0; width:20px;
+  background:linear-gradient(90deg,var(--rosso) 7px,var(--carbon) 7px 13px,var(--rosso) 13px);
+}
+.job-sheet__title { position:relative; width:50%; padding:32px 12px 34px var(--sheet) }
+.job-sheet__title h2 { font:400 clamp(34px,5.6cqi,54px)/1.18 var(--display); letter-spacing:.01em; text-wrap:balance }
+.job-sheet__title p { margin:10px 0 20px; font-size:16px; line-height:1.55; color:#d3d5d6 }
+.job-sheet__dates {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:0; padding:26px 0 28px; background:var(--panel); border-block:1px solid var(--line);
+}
+.job-sheet__dates > div { position:relative; padding-inline:var(--sheet) 16px }
+.job-sheet__dates > div + div::before {
+  content:""; position:absolute; left:0; inset-block:4px; width:5px; background:var(--rosso); transform:skewX(var(--slant));
+}
+.job-sheet__dates dt { font-size:14px; line-height:1.5; color:#c2c6c8 }
+.job-sheet__dates dd { margin:4px 0 0; font-variant-numeric:tabular-nums }
+.job-sheet__dates time { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 16px }
+.job-sheet__dates strong { font:400 clamp(36px,5cqi,46px)/1.25 var(--display); letter-spacing:.02em }
+.job-sheet__dates span { font-size:16px; font-weight:650; line-height:1.5; color:var(--pearl) }
+.job-sheet__body { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:44px calc(var(--sheet) * 2); padding:36px var(--sheet) 44px }
+.job-sheet__side { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:40px; min-width:0 }
+.job-details h3 { margin-bottom:18px; font-size:18px; font-weight:800; line-height:1.4 }
+.job-details section > p { font-size:15px; line-height:1.7; color:#d3d5d6; white-space:pre-line }
+.job-details .booking-controls h3 { margin-bottom:8px }
+.job-details .booking-request { align-items:center; padding:24px var(--sheet) 26px; border-width:0 0 1px; border-color:var(--line); border-radius:0; background:#262c30 }
+.job-details .booking-choice > button { min-height:60px; padding-block:17px }
+.job-sheet__facts { margin:0; font-size:15px; line-height:1.6 }
+.job-sheet__facts > div { display:flex; justify-content:space-between; gap:20px; padding:11px 2px; border-top:1px solid var(--line) }
+.job-sheet__facts dt { color:#b8bbbe }
+.job-sheet__facts dd { margin:0; font-weight:700; text-align:right; min-width:0 }
+.job-sheet__side > .button-primary { justify-self:start }
+
+/* One slash per finished step, two for the current one. The line between them runs down to today. */
+.job-story > li { position:relative; padding:0 0 26px 36px; color:var(--muted) }
+.job-story > li:last-child { padding-bottom:0 }
+.job-story > li::before {
+  content:""; position:absolute; left:6px; top:3px; width:5px; height:20px; background:#596066; transform:skewX(var(--slant)); transition:background-color .26s;
+}
+.job-story > li:not(:last-child)::after {
+  content:""; position:absolute; left:8px; top:29px; bottom:3px; width:2px; background:#3a4045; transform-origin:top; transition:background-color .26s;
+}
+.job-story > li:is([data-state=done],[data-state=current]) { color:var(--pearl) }
+.job-story > li:is([data-state=done],[data-state=current])::before, .job-story > li[data-state=done]::after { background:var(--rosso) }
+.job-story > li[data-state=current]::before { left:2px; box-shadow:9px 0 var(--rosso) }
+.job-story__step { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 16px; min-height:26px }
+.job-story__step strong { font-size:15px; font-weight:700; line-height:1.7 }
+[data-state=current] > .job-story__step strong { font-size:18px; font-weight:800; line-height:1.45 }
+.job-story__step time { font-size:14px; color:#b8bbbe; font-variant-numeric:tabular-nums }
+.job-story p { margin-top:6px; font-size:15px; line-height:1.65; color:#d3d5d6; white-space:pre-line }
+
+@container (max-width:680px) {
+  .job-sheet__body { grid-template-columns:minmax(0,1fr) }
+}
+@container (max-width:560px) {
+  .job-sheet__head { display:block; min-height:0; padding-top:168px }
+  .job-sheet__photo { inset:0 -40px auto 16%; height:168px }
+  .job-sheet__title { width:auto; padding:22px var(--sheet) 28px }
+  .job-sheet__title h2 { font-size:clamp(32px,10cqi,42px) }
+  .job-sheet__dates > div { padding-inline:var(--sheet) 10px }
+  .job-sheet__dates time { display:grid }
+  .job-sheet__dates span { font-size:15px }
+  .job-sheet__side > .button-primary { justify-self:stretch }
+}
+@media (max-width:640px) {
+  .job-details { width:100%; height:100vh; height:100dvh; max-height:none; border-width:3px 0 0; border-radius:0 }
+}
+/* Little room to scroll back up: closing stays in reach, on a bar that covers nothing. */
+@media (max-width:640px), (max-height:560px) {
+  .job-sheet__bar {
+    position:sticky; inset:0 0 auto; display:flex; align-items:center; justify-content:space-between;
+    padding:8px 10px 8px var(--sheet); background:var(--carbon); border-bottom:1px solid var(--line);
+  }
+  .job-sheet__bar strong { display:block }
 }
 .reservation-close-dialog__content { padding:clamp(18px,3vw,30px); border-top:3px solid var(--rosso) }
 .reservation-close-dialog__eyebrow {
