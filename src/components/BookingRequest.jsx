@@ -54,9 +54,8 @@ export function CustomerRequest({ booking, request, busy, onAccept, onPropose, o
 
 const forms = [['date', 'Navrhnout jiný termín'], ['cancel', 'Požádat o zrušení'], ['note', 'Upravit poznámku']]
 
-
 // Each submit returns an error text, or nothing once the change is saved.
-export function BookingControls({ booking, request, initial, busy, onRequest, onNote, onAccept, onWithdraw }) {
+export function BookingControls({ booking, request, initial, busy, onRequest, onNote }) {
   const id = useId()
   const heading = useRef(null)
   const start = workshopInput(booking.start_at)
@@ -84,8 +83,7 @@ export function BookingControls({ booking, request, initial, busy, onRequest, on
 
   return (
     <section className="booking-controls">
-      <h4 ref={heading} tabIndex={-1}>Upravit rezervaci</h4>
-      <CustomerRequest booking={booking} request={request} busy={busy} onAccept={onAccept} onWithdraw={onWithdraw} />
+      <h3 ref={heading} tabIndex={-1}>Upravit rezervaci</h3>
       {forms.map(([name, label]) => (
         <Appear key={name} when={name === 'note' || !waiting}><div className="booking-choice" data-open={form === name}>
           <button type="button" aria-expanded={form === name} aria-controls={id + name}

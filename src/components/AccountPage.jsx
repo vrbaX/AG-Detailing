@@ -374,7 +374,8 @@ export default function AccountPage() {
       .order('created_at', { ascending: false }).order('id', { ascending: true }))
     if (request !== dashboardRequest.current) return
     setRequests(requestData && requestsByBooking(requestData))
-    if (ids.length) {
+    // Only customers read the job history.
+    if (ids.length && !staff) {
       const { data: updateData } = await supabase.from('job_updates').select('id,booking_id,status,message,visible_to_customer,created_at').in('booking_id', ids).order('created_at', { ascending: false })
       if (request !== dashboardRequest.current) return
       setUpdates(updateData || [])
@@ -762,7 +763,7 @@ export default function AccountPage() {
           </section>
         ) : staff ? (
           <StaffDashboard profile={currentProfile} bookings={bookings} vehicles={vehicles} services={services}
-            customers={customers} team={team} updates={updates} inquiries={inquiries} onInquiryResolve={resolveInquiry} busy={busy} onStatusChange={changeJobStatus}
+            customers={customers} team={team} inquiries={inquiries} onInquiryResolve={resolveInquiry} busy={busy} onStatusChange={changeJobStatus}
             onClaim={claimJob} onAssign={assignJob} onReschedule={rescheduleJob} onRoleChange={setUserRole} loading={loading} onRefresh={loadDashboard}
             requests={requests} onAnswer={answerRequest} onRelease={releaseJob} onMessage={messageCustomer}
             loadMonth={loadReservationMonth} calendarRevision={calendarRevision} />

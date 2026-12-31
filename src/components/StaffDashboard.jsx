@@ -29,7 +29,6 @@ function JobCard({
   service,
   employee,
   employees,
-  updates = [],
   profile,
   day,
   open,
@@ -69,9 +68,6 @@ function JobCard({
     }
     onStatusChange(booking, status)
   }
-  const lastDateChange = updates.find(
-    (item) => item.booking_id === booking.id && item.message?.includes('změnil termín přistavení'),
-  )
   const assignedEmployeeName = booking.assigned_employee_id
     ? employee?.full_name ||
       employees.find((person) => person.id === booking.assigned_employee_id)?.full_name ||
@@ -143,9 +139,7 @@ function JobCard({
           <div><dt>Přistavení</dt><dd>{date(booking.start_at, 'Europe/Prague')}</dd></div>
           <div><dt>Odhad dokončení</dt><dd>{date(booking.estimated_end_at, 'Europe/Prague')}</dd></div>
           {booking.customer_note && <div className="staff-booking-note"><dt>Poznámka zákazníka</dt><dd>{booking.customer_note}</dd></div>}
-          {lastDateChange && <div className="staff-booking-note"><dt>Poslední změna termínu</dt>
-            <dd>{lastDateChange.message} <small>{date(lastDateChange.created_at, 'Europe/Prague')}</small>
-              {request?.last.kind === 'new_date' && request.last.state === 'accepted' && <small>Zákazník nový termín přijal.</small>}</dd></div>}
+          {request?.last.kind === 'new_date' && request.last.state === 'accepted' && <div><dt>Změna termínu</dt><dd>Zákazník souhlasí</dd></div>}
         </dl>
         {(admin || rescheduledMine || canMessage || canRelease) && <div className="staff-booking-controls">
         {admin && (
@@ -275,7 +269,6 @@ export default function StaffDashboard({
   services,
   customers,
   team,
-  updates = [],
   inquiries,
   onInquiryResolve,
   busy,
@@ -428,7 +421,6 @@ export default function StaffDashboard({
       onClaim={onClaim}
       onAssign={onAssign}
       onReschedule={onReschedule}
-      updates={updates}
       request={requests?.get(b.id)}
       selfService={Boolean(requests)}
       onAnswer={onAnswer}
